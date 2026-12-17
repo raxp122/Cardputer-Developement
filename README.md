@@ -22,6 +22,9 @@ and files live on the microSD.
 - **Settings**: brightness, screen off, language (Italian / English), time zone, automatic update check
 - **Info**: version, partition, memory, battery, microSD, network
 - **Keyboard test**: every key drawn as printed, the held ones light up
+- **Grove port**: scans the I2C bus on port A (G2 = SDA, G1 = SCL) and names the M5Stack units it
+  knows (ENV, CO2, ToF, Thermal, RFID…). On battery the side switch must be on **5VOUT** to power
+  the unit
 - **Apps**: lists the app folders on the microSD (the engine that runs them is phase 2 of the
   [roadmap](ROADMAP.md))
 
@@ -38,7 +41,7 @@ and files live on the microSD.
 
 | Where | Keys |
 | --- | --- |
-| Home | `,` `/` move · `ok` opens · `1`-`6` open directly |
+| Home | `,` `/` move · `ok` opens · `1`-`7` open directly |
 | Lists | `;` `.` up / down · `,` `/` page or change a value · `ok` opens · `` ` `` or `del` back |
 | Text | type · `del` deletes (on an empty field: cancel) · `fn`+`del` clears · `tab` shows the password · `ok` confirms · `fn`+`` ` `` cancels |
 | Anywhere | `G0` back to the home (again: first app) · `fn` + `;` `,` `.` `/` arrows |

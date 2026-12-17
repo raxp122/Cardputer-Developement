@@ -156,6 +156,17 @@ static void test_misc(void)
     fmt_size(z, sizeof(z), 3 * 1024 * 1024 / 2); CHECK(!strcmp(z, "1.5 MB"));
 }
 
+static void test_grove(void)
+{
+    CHECK(grove_unit_name(0x44) && strstr(grove_unit_name(0x44), "ENV IV"));
+    CHECK(grove_unit_chip(0x62) && strstr(grove_unit_chip(0x62), "SCD40"));
+    CHECK(grove_unit_name(0x29) && strstr(grove_unit_name(0x29), "ToF"));
+    CHECK(grove_unit_name(0x00) == NULL && grove_unit_chip(0x7F) == NULL);
+    // every known address is a valid 7-bit address outside the reserved ranges
+    for (int a = 0; a < 0x80; a++)
+        if (grove_unit_name((uint8_t)a)) CHECK(a >= 0x08 && a <= 0x77 && grove_unit_chip((uint8_t)a));
+}
+
 int main(void)
 {
     test_matrix();
@@ -164,6 +175,7 @@ int main(void)
     test_update();
     test_versions();
     test_misc();
+    test_grove();
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

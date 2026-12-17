@@ -190,6 +190,20 @@ def icon_lock(n):
     return finish(img, n)
 
 
+def icon_grove(n):
+    """a 4-pin connector with its cable"""
+    img, d = canvas(n)
+    u = n * S
+    w = int(u * 0.07)
+    d.rounded_rectangle([u * 0.14, u * 0.10, u * 0.86, u * 0.46], radius=u * 0.06, outline=255, width=w)
+    for i in range(4):
+        x = u * (0.25 + i * 0.167)
+        d.rectangle([x - u * 0.035, u * 0.20, x + u * 0.035, u * 0.34], fill=255)
+        d.line([(x, u * 0.46), (x, u * 0.62 + (i % 2) * u * 0.04), (u / 2 + (x - u / 2) * 0.3, u * 0.90)],
+               fill=255, width=w, joint="curve")
+    return finish(img, n)
+
+
 ICONS = [
     # name, function, size
     ("icon_apps", icon_apps, 36),
@@ -199,6 +213,7 @@ ICONS = [
     ("icon_info", icon_info, 36),
     ("icon_keys", icon_keys, 36),
     ("icon_folder", icon_folder, 36),
+    ("icon_grove", icon_grove, 36),
     ("icon_apps_s", icon_apps, 22),
     ("icon_wifi_s", icon_wifi, 22),
     ("icon_update_s", icon_update, 22),
@@ -206,6 +221,7 @@ ICONS = [
     ("icon_info_s", icon_info, 22),
     ("icon_keys_s", icon_keys, 22),
     ("icon_folder_s", icon_folder, 22),
+    ("icon_grove_s", icon_grove, 22),
     ("icon_lock_xs", icon_lock, 9),
 ]
 

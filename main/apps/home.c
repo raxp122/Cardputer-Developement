@@ -21,6 +21,7 @@ static const app_t APPS[] = {
     {S_APP_SETTINGS, &icon_gear, &icon_gear_s, RGB(120, 124, 140), &settings_screen},
     {S_APP_INFO, &icon_info, &icon_info_s, C_ACC2, &info_screen},
     {S_APP_KEYS, &icon_keys, &icon_keys_s, RGB(170, 110, 240), &keys_screen},
+    {S_APP_GROVE, &icon_grove, &icon_grove_s, RGB(230, 180, 40), &grove_screen},
 };
 #define N_APPS ((int)(sizeof(APPS) / sizeof(APPS[0])))
 
@@ -52,6 +53,7 @@ static void subtitle(int i, char *out, size_t n)
     case S_APP_SETTINGS: snprintf(out, n, "%s", T(S_SUB_SETTINGS)); break;
     case S_APP_INFO: snprintf(out, n, "%s", T(S_SUB_INFO)); break;
     case S_APP_KEYS: snprintf(out, n, "%s", T(S_SUB_KEYS)); break;
+    case S_APP_GROVE: snprintf(out, n, "%s", T(S_SUB_GROVE)); break;
     default: out[0] = 0;
     }
 }

@@ -94,6 +94,13 @@ int battery_pct(int mv);
 /* ---------------- Wi-Fi ---------------- */
 int rssi_bars(int rssi);   // 0-4
 
+/* ---------------- Grove port A (I2C) ---------------- */
+// what usually answers at an I2C address on the Grove port: M5Stack units first, then common
+// breakout chips. NULL if the address is not known. Several units can share an address.
+const char *grove_unit_name(uint8_t addr);
+// the chip(s) behind the address, e.g. "SHT40 / SHT30"
+const char *grove_unit_chip(uint8_t addr);
+
 /* ---------------- text ---------------- */
 // next code point of a UTF-8 string (advances *s); invalid bytes come back as '?'
 uint32_t utf8_next(const char **s);

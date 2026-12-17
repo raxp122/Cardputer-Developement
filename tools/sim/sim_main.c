@@ -148,5 +148,18 @@ int main(int argc, char **argv)
     reset_state();
     sim.bat_mv = 3550; sim.wifi = WIFI_OFF;
     shot("29_home_low_battery");
+
+    reset_state();
+    press(','); shot("30_home_grove");
+    sim.n_grove = 0;
+    enter(); shot("31_grove_empty");
+    reset_state();
+    sim.grove[0] = 0x44; sim.grove[1] = 0x62; sim.grove[2] = 0x76; sim.grove[3] = 0x10;
+    sim.n_grove = 4;
+    press(','); enter(); shot("32_grove_units");
+    press('.'); enter(); shot("33_grove_detail");
+    reset_state();
+    sim.n_grove = -1;
+    press(','); enter(); shot("34_grove_stuck");
     return 0;
 }

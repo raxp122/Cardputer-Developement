@@ -90,3 +90,19 @@ bool sd_space(uint64_t *t, uint64_t *f)
     *f = 28ULL * 1024 * 1024 * 1024 + 512ULL * 1024 * 1024;
     return true;
 }
+
+bool grove_open(void) { return true; }
+void grove_close(void) {}
+int grove_scan(uint8_t *found, int max)
+{
+    int n = sim.n_grove < max ? sim.n_grove : max;
+    if (n > 0) memcpy(found, sim.grove, n);
+    return n;
+}
+bool grove_write(uint8_t a, const uint8_t *d, size_t l) { (void)a; (void)d; (void)l; return false; }
+bool grove_read(uint8_t a, uint8_t *d, size_t l) { (void)a; (void)d; (void)l; return false; }
+bool grove_write_read(uint8_t a, const uint8_t *w, size_t wl, uint8_t *r, size_t rl)
+{
+    (void)a; (void)w; (void)wl; (void)r; (void)rl;
+    return false;
+}

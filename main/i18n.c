@@ -99,6 +99,14 @@ static const char *const STR[S_COUNT][LANG_COUNT] = {
     [S_INFO_NONE] = {"assente", "none"},
     [S_INFO_FREE] = {"%s liberi di %s", "%s free of %s"},
     [S_KEYS_LAST] = {"Ultimo tasto", "Last key"},
+    [S_APP_GROVE] = {"Porta Grove", "Grove port"},
+    [S_SUB_GROVE] = {"Sensori I2C sulla porta A", "I2C sensors on port A"},
+    [S_HINT_GROVE] = {"; . scegli · ok dettagli · ` indietro", "; . choose · ok details · ` back"},
+    [S_GROVE_NONE] = {"Nessun dispositivo. Collega un'unità I2C alla porta A e, a batteria, metti l'interruttore laterale su 5VOUT.", "No device. Plug an I2C unit into port A and, on battery, set the side switch to 5VOUT."},
+    [S_GROVE_STUCK] = {"Il bus I2C è bloccato (SDA o SCL a massa): controlla il cavo e l'unità.", "The I2C bus is stuck (SDA or SCL held low): check the cable and the unit."},
+    [S_GROVE_UNKNOWN] = {"Dispositivo sconosciuto", "Unknown device"},
+    [S_GROVE_DETAIL] = {"%s\nChip: %s", "%s\nChip: %s"},
+    [S_GROVE_DETAIL_UNKNOWN] = {"Indirizzo non in elenco: un sensore generico o un'unità nuova.%s%s", "Address not in the list: a generic sensor or a new unit.%s%s"},
 };
 
 const char *T(str_t s)

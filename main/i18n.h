@@ -101,6 +101,14 @@ typedef enum {
     S_INFO_NONE,
     S_INFO_FREE,
     S_KEYS_LAST,
+    S_APP_GROVE,
+    S_SUB_GROVE,
+    S_HINT_GROVE,
+    S_GROVE_NONE,
+    S_GROVE_STUCK,
+    S_GROVE_UNKNOWN,
+    S_GROVE_DETAIL,
+    S_GROVE_DETAIL_UNKNOWN,
     S_COUNT,
 } str_t;
 

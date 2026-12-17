@@ -19,11 +19,15 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   versioni, batteria, UTF-8 (logica pura, coperta dai test in `tests/`).
 - `main/ui.*`: pila di schermate (`screen_t`), barra di stato, liste, campo di testo, conferme,
   messaggi, toast.
-- `main/apps/`: una schermata per file (home, sdapps, wifi, update, settings_app, info, keytest).
+- `main/apps/`: una schermata per file (home, sdapps, wifi, update, settings_app, info, keytest,
+  grove_app).
   Le app nuove vanno in fondo all'elenco `APPS` di `home.c`.
 - `main/wifi_mgr.*` (da AmuletOS, senza hotspot), `main/ota.*`: aggiornamenti dalle release di
   GitHub e da `/tessera/update.bin` sulla microSD.
 - `main/sd.*`: microSD montata in `/sd`, cartella del sistema `/sd/tessera`.
+- `main/grove.*`: porta Grove A come bus I2C (G2 = SDA, G1 = SCL, 100 kHz), aperto solo mentre
+  un'app lo usa. Gli indirizzi delle unità note stanno in `core.c` (`grove_unit_name`). A batteria
+  l'interruttore laterale va su 5VOUT per alimentare l'unità.
 - `main/settings.*`, `main/i18n.*`: impostazioni nell'NVS e testi IT/EN.
 - `tools/sim/`: simulatore (il vero codice dell'interfaccia con hardware finto, `stubs.c`).
   `sh tools/sim/run.sh` scrive in `tools/sim/out/` una PNG per scena e `contact.png`. Le nuove

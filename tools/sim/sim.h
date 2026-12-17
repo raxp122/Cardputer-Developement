@@ -2,6 +2,7 @@
 #pragma once
 #include "apps.h"
 #include "board.h"
+#include "grove.h"
 #include "i18n.h"
 #include "kbd.h"
 #include "ota.h"
@@ -20,5 +21,7 @@ typedef struct {
     int ota_prog;
     char ota_latest[16];
     bool sd;
+    uint8_t grove[8];
+    int n_grove;          // -1: bus stuck
 } sim_state_t;
 extern sim_state_t sim;

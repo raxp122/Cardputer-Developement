@@ -55,6 +55,20 @@ needs a firmware update.
       lists it, downloads an app into its folder, updates it when the version grows, removes it.
 - [ ] App icons in the launcher next to the built-in apps
 
+## Sensors on the Grove port (port A, I2C)
+
+Done: the **Grove port** app scans the bus and names the known units. Next, one app per sensor,
+written in C until the Lua engine exists (then as Lua apps with an I2C API):
+
+- [ ] **Air in the room** with the CO2 unit (SCD40): CO2, temperature, humidity, a 24 h chart,
+      a warning to open the window above 1000 ppm, log on the microSD
+- [ ] **Laser tape** with ToF4M (VL53L1X, up to 4 m): distance, hold, min/max, area and volume
+      from two or three measures
+- [ ] **Thermal camera** with Thermal2 / Thermal (MLX90640, 32x24): false colours scaled up,
+      hottest and coldest spot, snapshot to the microSD
+- [ ] **Barometer** with ENV IV / ENV Pro: pressure trend, altitude, weather tendency
+- [ ] **Badge reader** with RFID 2: UID of NFC cards and tags, list saved on the microSD
+
 ## Phase 3 · First apps
 
 Ideas, roughly in order of usefulness:

@@ -227,6 +227,41 @@ int rssi_bars(int rssi)
     return 0;
 }
 
+/* ---------------- Grove port A (I2C) ---------------- */
+
+static const struct { uint8_t addr; const char *unit, *chip; } GROVE[] = {
+    {0x23, "DLight", "BH1750"},
+    {0x28, "RFID 2", "WS1850S"},
+    {0x29, "ToF / ToF4M / Color", "VL53L0X / VL53L1X / TCS34725"},
+    {0x32, "Thermal2", "MLX90640 + MCU"},
+    {0x33, "Thermal", "MLX90640"},
+    {0x3C, "OLED", "SH1107 / SSD1306"},
+    {0x44, "ENV III / ENV IV", "SHT30 / SHT40"},
+    {0x48, "ADC", "ADS1115 / ADS1100"},
+    {0x51, "RTC", "BM8563"},
+    {0x57, "Mini Heart / Ultrasonic I2C", "MAX30100 / RCWL-9620"},
+    {0x58, "TVOC/eCO2", "SGP30"},
+    {0x5A, "NCIR", "MLX90614"},
+    {0x5F, "CardKB", "CardKB"},
+    {0x62, "CO2 / CO2L", "SCD40 / SCD41"},
+    {0x68, "IMU", "MPU6886 / BMI270"},
+    {0x69, "IMU", "BMI270"},
+    {0x70, "ENV III / PaHub", "QMP6988 / PCA9548"},
+    {0x73, "Gesture", "PAJ7620U2"},
+    {0x76, "ENV IV / ENV Pro", "BMP280 / BME688"},
+    {0x77, "Barometer", "BMP280 / BME280 / BME688"},
+};
+
+static int grove_find(uint8_t addr)
+{
+    for (size_t i = 0; i < sizeof(GROVE) / sizeof(GROVE[0]); i++)
+        if (GROVE[i].addr == addr) return (int)i;
+    return -1;
+}
+
+const char *grove_unit_name(uint8_t addr) { int i = grove_find(addr); return i < 0 ? NULL : GROVE[i].unit; }
+const char *grove_unit_chip(uint8_t addr) { int i = grove_find(addr); return i < 0 ? NULL : GROVE[i].chip; }
+
 /* ---------------- text ---------------- */
 
 uint32_t utf8_next(const char **ps)

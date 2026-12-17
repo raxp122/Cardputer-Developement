@@ -14,3 +14,4 @@ First version of TesseraOS for the M5Stack Cardputer (StampS3, 8 MB flash, no PS
 - OTA updates from GitHub releases into the other OS slot, with image check and rollback;
   offline update from `/tessera/update.bin`
 - Web installer (ESP Web Tools), CI with tests, simulator, build and release
+- Grove port app: I2C scan of port A (G2/G1) naming the known M5Stack units
