@@ -1,0 +1,122 @@
+name: Build
+
+# Tests and builds TesseraOS on every push and pull request. A push to main also publishes:
+#   - a GitHub release (version.json + tessera-app.bin): the Cardputer updates itself from it (OTA)
+#   - the web installer on GitHub Pages (first flash over USB from the browser)
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # the release
+  pages: write      # the web installer
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: ver
+        run: |
+          v="0.1.${{ github.run_number }}"
+          echo "$v" > version.txt          # ESP-IDF takes it as the firmware version
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Native tests
+        run: make -C tests CC=gcc
+
+      - name: Simulator (the interface code on the PC, every screen as a PNG)
+        run: |
+          pip install --quiet pillow
+          sh tools/sim/run.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screens
+          path: tools/sim/out/*.png
+
+      - name: Build (ESP-IDF 5.4.2) and merge the USB image
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.2
+          target: esp32s3
+          command: >-
+            idf.py set-target esp32s3 &&
+            idf.py build &&
+            esptool.py --chip esp32s3 merge_bin -o tessera.bin
+            --flash_mode dio --flash_size 8MB
+            0x0 build/bootloader/bootloader.bin
+            0x8000 build/partition_table/partition-table.bin
+            0xf000 build/ota_data_initial.bin
+            0x20000 build/tessera.bin
+
+      - name: Release files
+        run: |
+          sudo chown -R "$(id -u)" build . || true
+          cp build/tessera.bin tessera-app.bin
+          cp build/tessera.elf tessera.elf   # decodes crash addresses
+          echo "{\"version\":\"${{ steps.ver.outputs.v }}\"}" > version.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tessera-firmware
+          if-no-files-found: error
+          path: |
+            tessera.bin
+            tessera-app.bin
+            version.json
+
+      - name: Publish the release (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.v }}
+          name: TesseraOS ${{ steps.ver.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          make_latest: "true"
+          body: |
+            TesseraOS ${{ steps.ver.outputs.v }} for the M5Stack Cardputer — see CHANGELOG.md.
+
+            - **On the Cardputer (OTA):** Updates › Check for updates.
+            - **USB, first install:** the web installer (GitHub Pages of this repository), or `tessera.bin` at `0x0`.
+            - **USB, app only:** `tessera-app.bin` at `0x20000`.
+            - **Offline:** copy `tessera-app.bin` to the microSD as `/tessera/update.bin`, then Updates › Install update.bin.
+
+            Settings live at the end of the flash and everything else on the microSD: none of these files erase them.
+          files: |
+            tessera.bin
+            tessera-app.bin
+            tessera.elf
+            version.json
+
+      - name: Web installer site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p site
+          cp tessera.bin web/screen.png site/
+          sed "s/__VERSION__/${{ steps.ver.outputs.v }}/g" web/index.html > site/index.html
+          sed "s/__VERSION__/${{ steps.ver.outputs.v }}/g" web/manifest.json > site/manifest.json
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  pages:
+    # Once: Settings › Pages › Source = "GitHub Actions". Until then this job fails on its own
+    # without blocking the release.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

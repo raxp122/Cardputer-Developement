@@ -1,0 +1,13 @@
+# Name,   Type, SubType, Offset,   Size
+# M5Stack Cardputer (StampS3, ESP32-S3FN8: 8 MB flash, no PSRAM).
+#  - ota_0 / ota_1: TesseraOS and its update (ping-pong, with rollback)
+#  - guest (ota_2): a whole third-party firmware (.bin) installed from the microSD, started once
+#    and dropped at the next restart (see ROADMAP.md, phase 4). Never chosen by an OS update.
+#  - nvs at the very end: neither the USB image (tessera.bin) nor an update ever writes there.
+# Do not change this table without a plan for the settings.
+otadata,  data, ota,     0xf000,   0x2000
+phy_init, data, phy,     0x11000,  0x1000
+ota_0,    app,  ota_0,   0x20000,  0x200000
+ota_1,    app,  ota_1,   0x220000, 0x200000
+guest,    app,  ota_2,   0x420000, 0x3C0000
+nvs,      data, nvs,     0x7E0000, 0x20000

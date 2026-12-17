@@ -1,0 +1,90 @@
+# Roadmap
+
+TesseraOS turns the M5Stack Cardputer (first model: StampS3 with ESP32-S3FN8, **8 MB flash, no
+PSRAM**) into a small pocket computer: the system lives in the StampS3 flash and updates itself
+over Wi-Fi; apps and files live on the microSD. Nothing below is promised; the order can change.
+
+## Phase 0 · Foundation (done in this first version)
+
+- [x] ESP-IDF 5.4.2 project, partition table for 8 MB (two OS slots + a guest slot + settings at the end)
+- [x] Display ST7789V2 240x135 (values from M5GFX), backlight, own framebuffer graphics with
+      anti-aliased fonts (Latin-1) and icons drawn by a script
+- [x] Keyboard: 74HC138 matrix scan, debounce, shift / fn / ctrl / opt / alt, auto-repeat; the
+      arrows printed on `; , . /` work in menus without fn; `G0` = home
+- [x] Launcher: carousel of apps, status bar (time, Wi-Fi, battery), lists, text input, dialogs, toasts
+- [x] Settings in NVS (brightness, screen off, language IT/EN, time zone, automatic update check)
+- [x] Wi-Fi: scan, password typed on the keyboard, hidden networks, automatic reconnection, NTP time
+- [x] **OTA updates** from the GitHub releases (explicit OS slot, image checked, rollback if the new
+      version does not start) and **offline** from `/tessera/update.bin` on the microSD
+- [x] Web installer (ESP Web Tools on GitHub Pages) and CI: tests, simulator, build, release
+- [x] Simulator: every screen rendered on the PC (`sh tools/sim/run.sh`)
+
+## Phase 1 · On the real hardware
+
+The first flash checks what could not be checked without the board:
+
+- [ ] Display orientation and offsets (MADCTL MV|MX, gap 40/53), colours, backlight curve
+- [ ] Keyboard map on every key (Keyboard test app), G0 button
+- [ ] Battery reading (G10, half the voltage) against a multimeter; charge curve
+- [ ] microSD (SPI 20 MHz), Wi-Fi + TLS download with ~150 KB of free RAM, a full OTA cycle and
+      a rollback (a firmware that crashes at start must come back by itself)
+
+Then the system:
+
+- [ ] Power: CPU frequency scaling and automatic light sleep, screen dimmed before going off
+- [ ] Several saved Wi-Fi networks (home, phone hotspot, office), the strongest one wins
+- [ ] File manager for the microSD (browse, rename, delete, see text files)
+- [ ] RGB LED of the StampS3 for states (charging, update), speaker beeps (I2S, NS4168)
+- [ ] Wi-Fi set-up and file upload from the phone (hotspot + page, as in AmuletOS)
+- [ ] Crash record and log kept across a restart (Info › Last restart), as in AmuletOS
+
+## Phase 2 · App engine and store
+
+Apps are folders on the microSD (`/tessera/apps/<id>/`): `app.json` (name, version,
+description, permissions), the code, an icon and their files. The OS stays in flash; an app never
+needs a firmware update.
+
+- [ ] **Engine: Lua 5.4** inside the OS. Why: with no PSRAM there are ~150 KB of free RAM; Lua fits
+      (about 150 KB of flash, tens of KB of RAM per app), starts in milliseconds and needs no
+      restart. MicroPython needs much more RAM; native code loaded from the card (ELF) needs
+      executable RAM that this chip barely has.
+- [ ] API for apps: screen (the same `gfx` of the OS: text, shapes, icons, images), keyboard
+      events, files (only inside the app folder), settings per app, time, Wi-Fi state, HTTP(S),
+      sound, LED. Documented with examples; the simulator runs Lua apps too.
+- [ ] Store: a catalogue (`index.json`) published by the CI of an apps repository; the Cardputer
+      lists it, downloads an app into its folder, updates it when the version grows, removes it.
+- [ ] App icons in the launcher next to the built-in apps
+
+## Phase 3 · First apps
+
+Ideas, roughly in order of usefulness:
+
+- Notes / text editor on the microSD, calculator, clock with timers and alarms
+- Network tools (from the PiLauncher testers): Wi-Fi scanner with channels and signal, ping, DNS,
+  HTTP/TLS check, scan of the own network
+- USB keyboard: the Cardputer as a USB HID device typing saved texts (like the Quick Keys of the
+  PiLauncher, BitLocker recovery keys included)
+- Bluetooth keyboard / remote control (BLE HID)
+- Infrared remote for own devices (IR LED on G44)
+- Voice recorder (microphone) and WAV / MP3 player from the microSD
+- Small games (snake, 2048, maze)
+- Serial terminal on the Grove port (G1/G2) for other boards
+
+## Phase 4 · External firmwares (guest slot)
+
+The partition table already reserves `guest` (ota_2, 3.75 MB) for a whole third-party firmware
+(`.bin` on the microSD): TesseraOS writes it there and starts it once. Thanks to the bootloader
+rollback, a restart brings TesseraOS back by itself when the guest never confirms itself.
+
+- [ ] Install and start a `.bin` from `/tessera/firmware/`
+- [ ] Check which firmwares confirm themselves (and therefore stay): for those, a way back is
+      needed (a key held at power on read by a bootloader hook: needs a USB flash)
+- [ ] Limits to document: at most 3.75 MB, no SPIFFS/LittleFS partition of their own, the NVS
+      is shared
+
+## Decisions to keep in mind
+
+- **Partition table** (`partitions.csv`): it can be changed only by a USB flash, never by an OTA.
+  Settings sit at the end of the flash so that neither the USB image nor an update erases them.
+- **Name**: TesseraOS is a working name (the project name is part of the OTA check: renaming it
+  later needs a transition release).
