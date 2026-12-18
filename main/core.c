@@ -195,6 +195,23 @@ bool json_get_str(const char *json, const char *key, char *out, size_t n)
     return true;
 }
 
+bool json_get_bool(const char *json, const char *key, bool def)
+{
+    if (!json || !key) return def;
+    char pat[48];
+    snprintf(pat, sizeof(pat), "\"%s\"", key);
+    const char *k = strstr(json, pat);
+    if (!k) return def;
+    const char *p = k + strlen(pat);
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (*p != ':') return def;
+    p++;
+    while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+    if (!strncmp(p, "true", 4)) return true;
+    if (!strncmp(p, "false", 5)) return false;
+    return def;
+}
+
 /* ---------------- battery ---------------- */
 
 int battery_pct(int mv)

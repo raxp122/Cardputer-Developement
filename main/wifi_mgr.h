@@ -16,6 +16,10 @@ void wifi_mgr_apply(void);                       // after changing g_set.wifi_on
 bool wifi_mgr_connect(const char *ssid, const char *pass);   // saves and connects
 void wifi_mgr_forget(void);
 void wifi_mgr_reconnect(void);
+// pause = true: stops the radio and unloads the driver to give its RAM to an app (the state
+// reads WIFI_OFF); false: loads it again and reconnects as before
+void wifi_mgr_pause(bool pause);
+bool wifi_mgr_paused(void);
 wifi_state_t wifi_mgr_state(void);
 bool wifi_mgr_conn_failed(void);                 // wrong password / network not found
 const char *wifi_mgr_ip(void);

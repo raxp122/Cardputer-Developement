@@ -86,6 +86,8 @@ uint8_t kbd_mods(uint64_t stable);
 int version_compare(const char *a, const char *b);
 // {"version":"0.1.7"} -> "0.1.7". False if missing or too long.
 bool json_get_str(const char *json, const char *key, char *out, size_t n);
+// "key": true / false in a flat JSON object; def when missing or not a boolean
+bool json_get_bool(const char *json, const char *key, bool def);
 
 /* ---------------- battery ---------------- */
 // single Li-ion cell, mV -> 0-100 (resting voltage curve)

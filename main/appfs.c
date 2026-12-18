@@ -43,6 +43,7 @@ bool app_info(const char *id, app_info_t *a)
     if (!(it && json_get_str(buf, "description_it", a->desc, sizeof(a->desc))))
         json_get_str(buf, "description", a->desc, sizeof(a->desc));
     json_get_str(buf, "version", a->version, sizeof(a->version));
+    a->wifi = json_get_bool(buf, "wifi", false);
     return true;
 }
 

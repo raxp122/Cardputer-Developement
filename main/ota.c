@@ -244,13 +244,16 @@ static void do_install_sd(void)
 
 static void do_auto(void)
 {
-    while (wifi_mgr_state() != WIFI_CONNECTED) {
-        if (!g_set.wifi_on || !g_set.ota_auto) { auto_on = false; return; }
-        vTaskDelay(pdMS_TO_TICKS(5000));
-    }
-    vTaskDelay(pdMS_TO_TICKS(10000));   // let NTP and the rest of the start finish
+    // connected for 10 s in a row (NTP and the rest of the start finish; an app may pause the
+    // Wi-Fi meanwhile, then the wait starts again)
+    do {
+        while (wifi_mgr_state() != WIFI_CONNECTED) {
+            if (!g_set.wifi_on || !g_set.ota_auto) { auto_on = false; return; }
+            vTaskDelay(pdMS_TO_TICKS(5000));
+        }
+        vTaskDelay(pdMS_TO_TICKS(10000));
+    } while (wifi_mgr_state() != WIFI_CONNECTED);
     auto_on = false;
-    if (wifi_mgr_state() != WIFI_CONNECTED) return;
     auto_done = true;
     if (state != OTA_IDLE || __atomic_exchange_n(&busy, true, __ATOMIC_ACQ_REL)) return;
     do_check();

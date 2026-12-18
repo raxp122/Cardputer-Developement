@@ -27,6 +27,8 @@ is a folder copied to the card.
 ```
 
 `name` and `version` are needed; the `_it` fields are shown when the Cardputer is in Italian.
+While an app runs the Wi-Fi is paused and its driver unloaded, so the app gets that RAM too; it
+reconnects when the app closes. An app that needs the network adds `"wifi": true`.
 An installed app shows up on the home with the built-in apps, in alphabetical order by its name,
 as a coloured tile with its initial, and the search finds it; **Apps** lists them too.
 
@@ -125,7 +127,7 @@ Only inside the folder of the app, at most 64 KB per file.
 | `sys.millis()` | milliseconds since the start |
 | `sys.time()` | `{year, month, day, hour, min, sec, wday, valid}` (`wday` 1 = Sunday; `valid` once the clock was set over Wi-Fi) |
 | `sys.battery()` | 0-100, or `nil` |
-| `sys.wifi()` | connected? |
+| `sys.wifi()` | connected? (always false unless `app.json` has `"wifi": true`) |
 | `sys.lang()` | `"it"` or `"en"` |
 | `sys.version()` | version of TesseraOS |
 | `sys.mem()` | bytes used by the app, and its ceiling |
@@ -140,7 +142,8 @@ same value at every later call), as in standard Lua: use it for code that is alw
 ## Limits
 
 - **Memory**: no PSRAM on this Cardputer. An app gets what the system does not need (about
-  90 KB with Wi-Fi on, up to 192 KB); past that, Lua reports "out of memory" and the app stops.
+  90 KB with the Wi-Fi kept on, more with it paused as it is by default, up to 192 KB); past
+  that, Lua reports "out of memory" and the app stops.
   Code costs more than its text: loaded, a Lua file takes about 2.5 times its size (a 16 KB
   `main.lua` takes about 37 KB on the PC, a bit less on the Cardputer). A big app keeps in
   `main.lua` only what it always needs and loads the other screens when they open, so they are

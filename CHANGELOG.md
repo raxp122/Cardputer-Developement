@@ -32,4 +32,7 @@ First version of TesseraOS for the M5Stack Cardputer (StampS3, 8 MB flash, no PS
   their initial), everything in alphabetical order; the search comes first and opens when a letter
   is typed on the home, matching names without regard to case or accents (the digit shortcuts of
   the home are gone: digits search too)
+- Lua apps get the RAM of the Wi-Fi: the radio stops and its driver is unloaded while an app
+  runs, and it reconnects when the app closes (`"wifi": true` in `app.json` keeps it on); the
+  automatic update check waits for the connection again if an app paused it
 - Tests: the Lua modules of the apps run on the PC too (`tests/lua_test.c`, `tests/test_dice.lua`)

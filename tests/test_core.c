@@ -279,6 +279,16 @@ static void test_tpk(void)
     CHECK(unpack(nul, sizeof(nul) - 1, &m) == TPK_ERR_NAME);
 }
 
+static void test_json_bool(void)
+{
+    CHECK(json_get_bool("{\"wifi\": true}", "wifi", false));
+    CHECK(!json_get_bool("{\"wifi\":false}", "wifi", true));
+    CHECK(json_get_bool("{\"name\": \"x\"}", "wifi", true));
+    CHECK(!json_get_bool("{\"wifi\": \"yes\"}", "wifi", false));
+    CHECK(json_get_bool("{\n  \"wifi\" :\n true\n}", "wifi", false));
+    CHECK(!json_get_bool(NULL, "wifi", false));
+}
+
 static void test_names(void)
 {
     CHECK(text_fold('A') == 'a' && text_fold('z') == 'z' && text_fold('1') == '1');
@@ -314,6 +324,7 @@ int main(void)
     test_store_line();
     test_tpk();
     test_names();
+    test_json_bool();
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

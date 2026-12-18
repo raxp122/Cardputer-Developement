@@ -28,7 +28,9 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   cambiano le app (`app_generation()`), la microSD o la lingua. Le app integrate nuove vanno in
   `BUILTIN` (l'ordine lo fa il nome).
 - `main/wifi_mgr.*` (da AmuletOS, senza hotspot), `main/ota.*`: aggiornamenti dalle release di
-  GitHub e da `/tessera/update.bin` sulla microSD.
+  GitHub e da `/tessera/update.bin` sulla microSD. `wifi_mgr_pause()` ferma la radio e scarica il
+  driver mentre gira un'app Lua (`lapp_start`, tranne con `"wifi": true` in `app.json`), così
+  l'app ha anche quella RAM; alla chiusura si ricollega.
 - `main/sd.*`: microSD montata in `/sd`, cartella del sistema `/sd/tessera`.
 - App sulla microSD, in Lua 5.4 (`components/lua`, sorgenti originali senza io/os/package/debug):
   `main/lapp.*` motore e API (`gfx`, `app`, `fs`, `sys`; documentate in `docs/apps.md`: tenere le
@@ -63,9 +65,10 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   meglio con 0 come valore predefinito.
 - Niente PSRAM: niente buffer grandi allocati per sempre; i download usano buffer piccoli e
   vengono liberati. Controllare la RAM in Info dopo ogni funzione nuova. Le app Lua hanno circa
-  90 KB: il codice caricato pesa ~2,5 volte il sorgente, quindi le app grandi caricano le
-  schermate rare con `load(fs.read(...))` e le liberano alla chiusura (vedi `apps/dice`). Il
-  simulatore gira a 64 bit e misura circa il 30% in più del Cardputer.
+  90 KB col Wi-Fi acceso (di più con il Wi-Fi in pausa, il caso normale): il codice caricato
+  pesa ~2,5 volte il sorgente, quindi le app grandi caricano le schermate rare con
+  `load(fs.read(...))` e le liberano alla chiusura (vedi `apps/dice`). Il simulatore gira a 64 bit
+  e misura circa il 30% in più del Cardputer.
 - Nuova logica pura: prima in `core.c` con i test, poi interfaccia e hardware.
 - Ogni stringa nuova va in `i18n.h`/`i18n.c` in tutte e due le lingue. Il font copre Latin-1:
   accenti sì, emoji e simboli come `›` `…` no (`…` viene disegnato come tre punti). Icone nuove in

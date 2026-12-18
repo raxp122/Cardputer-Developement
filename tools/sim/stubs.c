@@ -57,6 +57,17 @@ bool wifi_mgr_connect(const char *s, const char *p)
 }
 void wifi_mgr_forget(void) { g_set.wifi_ssid[0] = 0; }
 void wifi_mgr_reconnect(void) {}
+// as on the Cardputer: the state reads off while an app keeps the Wi-Fi paused
+static bool wifi_paused;
+static wifi_state_t wifi_before;
+void wifi_mgr_pause(bool pause)
+{
+    if (pause == wifi_paused) return;
+    wifi_paused = pause;
+    if (pause) { wifi_before = sim.wifi; sim.wifi = WIFI_OFF; }
+    else sim.wifi = wifi_before;
+}
+bool wifi_mgr_paused(void) { return wifi_paused; }
 void wifi_mgr_scan_start(void) {}
 bool wifi_mgr_scan_busy(void) { return sim.scanning; }
 uint32_t wifi_mgr_scan_gen(void) { return (uint32_t)sim.n_aps; }

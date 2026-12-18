@@ -454,11 +454,17 @@ static int l_print(lua_State *l)
 
 /* ---------------- the state ---------------- */
 
+static bool wifi_paused;   // by this app: on again when it closes
+
 static void close_state(void)
 {
     if (L) lua_close(L);
     L = NULL;
     mem_used = 0;
+    if (wifi_paused) {
+        wifi_paused = false;
+        wifi_mgr_pause(false);
+    }
 }
 
 // the error on top of the stack -> err
@@ -618,6 +624,13 @@ void lapp_start(const char *id)
     snprintf(title, sizeof(title), "%s", info.name);
     period = 100;
     want_exit = awake = false;
+    // an app that does not ask for the Wi-Fi gets the RAM of its driver (tens of KB); not in the
+    // middle of an update
+    ota_state_t os = ota_state();
+    if (!info.wifi && os != OTA_CHECKING && os != OTA_DOWNLOADING && !wifi_mgr_paused()) {
+        wifi_mgr_pause(true);
+        wifi_paused = true;
+    }
     if (!open_state()) { snprintf(err, sizeof(err), "%s", T(S_LUA_NOMEM)); stop_with_error(); return; }
 
     char path[128];
