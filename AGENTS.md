@@ -1,0 +1,72 @@
+# TesseraOS – regole del progetto
+
+Firmware ESP-IDF 5.4.2 per l'M5Stack Cardputer, primo modello: StampS3 con ESP32-S3FN8 (**8 MB di
+flash, niente PSRAM**: ~150 KB di RAM libera a Wi-Fi acceso), display ST7789V2 1,14" 240×135 in SPI,
+tastiera a matrice 4×14 (74HC138), microSD in SPI, altoparlante I2S (NS4168), microfono PDM, LED IR,
+porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla microSD.
+
+## Dove sta cosa
+
+- `main/board.*`: pin, retroilluminazione (LEDC), batteria (ADC su G10, metà tensione), tasto G0,
+  informazioni di sistema.
+- `main/display.*`: pannello ST7789 con `esp_lcd` (valori da M5GFX: MV|MX, gap 40/53, colori
+  invertiti, 40 MHz). Il framebuffer intero (64,8 KB in RAM interna) viene spedito a ogni frame.
+- `main/gfx.*`: disegno nel framebuffer (rettangoli arrotondati, cerchi, testo e icone con
+  anti-aliasing). Codice C puro, lo usa anche il simulatore. I pixel stanno con i byte scambiati.
+- `main/fonts/assets.c`: font (DejaVu Sans, Latin-1) e icone, generati da `tools/gen_assets.py`
+  (il file generato sta in git; le icone sono disegnate dallo script, originali).
+- `main/kbd.*`: scansione della matrice; `main/core.*`: mappa dei tasti, debounce, ripetizione,
+  versioni, batteria, UTF-8 (logica pura, coperta dai test in `tests/`).
+- `main/ui.*`: pila di schermate (`screen_t`), barra di stato, liste, campo di testo, conferme,
+  messaggi, toast.
+- `main/apps/`: una schermata per file (home, sdapps, wifi, update, settings_app, info, keytest,
+  grove_app).
+  Le app nuove vanno in fondo all'elenco `APPS` di `home.c`.
+- `main/wifi_mgr.*` (da AmuletOS, senza hotspot), `main/ota.*`: aggiornamenti dalle release di
+  GitHub e da `/tessera/update.bin` sulla microSD.
+- `main/sd.*`: microSD montata in `/sd`, cartella del sistema `/sd/tessera`.
+- `main/grove.*`: porta Grove A come bus I2C (G2 = SDA, G1 = SCL, 100 kHz), aperto solo mentre
+  un'app lo usa. Gli indirizzi delle unità note stanno in `core.c` (`grove_unit_name`). A batteria
+  l'interruttore laterale va su 5VOUT per alimentare l'unità.
+- `main/settings.*`, `main/i18n.*`: impostazioni nell'NVS e testi IT/EN.
+- `tools/sim/`: simulatore (il vero codice dell'interfaccia con hardware finto, `stubs.c`).
+  `sh tools/sim/run.sh` scrive in `tools/sim/out/` una PNG per scena e `contact.png`. Le nuove
+  schermate vanno aggiunte alle scene di `sim_main.c`.
+- `web/`: installer web (ESP Web Tools) pubblicato su GitHub Pages.
+- `.github/workflows/build.yml`: test + simulatore + build a ogni push; su `main` release
+  (`tessera.bin`, `tessera-app.bin`, `version.json`) e installer web.
+
+## Versioni
+
+- Release automatiche `0.1.<numero build>`: la CI scrive `version.txt` (mai in git).
+- Build locale senza `version.txt`: `0.1.0-dev`.
+
+## Regole
+
+- Partizioni (`partitions.csv`): `ota_0`/`ota_1` per il sistema, `guest` (ota_2) per un firmware
+  esterno, `nvs` in fondo alla flash. Si cambiano solo via USB: mai senza un piano per le
+  impostazioni. L'OTA sceglie lo slot da sé (`os_target()` in `ota.c`), mai `guest`: non usare
+  `esp_https_ota`, che prenderebbe `guest` come slot successivo a `ota_1`.
+- Impostazioni: i campi nuovi di `settings_t` vanno in fondo, `SETTINGS_LEN` sull'ultimo campo,
+  meglio con 0 come valore predefinito.
+- Niente PSRAM: niente buffer grandi allocati per sempre; i download usano buffer piccoli e
+  vengono liberati. Controllare la RAM in Info dopo ogni funzione nuova.
+- Nuova logica pura: prima in `core.c` con i test, poi interfaccia e hardware.
+- Ogni stringa nuova va in `i18n.h`/`i18n.c` in tutte e due le lingue. Il font copre Latin-1:
+  accenti sì, emoji e simboli come `›` `…` no (`…` viene disegnato come tre punti). Icone nuove in
+  `tools/gen_assets.py`, poi rigenerare `assets.c`.
+- L'interfaccia gira in un solo task: gli altri task usano `ui_toast_async()` o uno stato letto
+  dal `tick()` della schermata.
+- Grafica e interfaccia originali (niente asset o UI di altri firmware o marchi).
+- Ogni PR aggiunge le sue modifiche in `CHANGELOG.md` (sezione "Next", in inglese). README in inglese.
+- Push sul branch di lavoro: automatico, a fine lavoro. Merge su `main` (e quindi release OTA)
+  solo quando l'utente lo chiede.
+
+## Build e test
+
+```bash
+idf.py set-target esp32s3 && idf.py build
+make -C tests && sh tools/sim/run.sh
+```
+
+L'hardware (tastiera, orientamento del display, batteria, SD, Wi-Fi, OTA) resta la prova finale.

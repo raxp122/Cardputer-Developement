@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TesseraOS · installer per M5Stack Cardputer</title>
+<style>
+:root{--bg:#0d0e13;--card:#16171f;--line:#2b2d38;--text:#eeeef2;--dim:#8a8d98;--acc:#ff6a3d;--acc2:#40c4be;--warn:#ff5656}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:2rem;margin:0;display:flex;gap:.6rem;align-items:center;font-weight:700}
+h1 i{width:30px;height:30px;border-radius:8px;background:var(--acc);display:inline-block;position:relative}
+h1 i:after{content:"";position:absolute;left:7px;right:7px;top:7px;bottom:7px;border-radius:3px;
+  background:linear-gradient(90deg,var(--bg) 45%,transparent 45% 55%,var(--bg) 55%);opacity:.85}
+.ver{display:inline-block;margin:.6rem 0 1.2rem;padding:.25rem .8rem;border:1px solid var(--line);border-radius:999px;color:var(--dim);font-size:.9rem}
+.shot{display:block;width:100%;max-width:480px;border-radius:14px;border:6px solid #2a2a2e;image-rendering:pixelated;margin:1rem auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.4rem;margin:1rem 0}
+.card h2{font-size:1.1rem;margin:0 0 .4rem}
+p,li{color:#d8d8de}
+.note{color:var(--dim);font-size:.9rem}
+kbd{font:600 .85rem ui-monospace,monospace;background:#23242d;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05rem .4rem;color:var(--text)}
+button{font:600 1rem system-ui;padding:.85rem 1.3rem;border-radius:12px;border:0;background:var(--acc);color:#1a0d05;cursor:pointer}
+.bad{color:var(--warn);font-weight:600}
+a{color:var(--acc2)}
+.lang{float:right;font-size:.9rem}
+[data-l]{display:none}
+esp-web-install-button:not(:defined) [slot=unsupported],esp-web-install-button:not(:defined) [slot=not-allowed]{display:none}
+body.it [data-l=it],body.en [data-l=en]{display:revert}
+</style>
+</head>
+<body class="it">
+<div class="wrap">
+  <span class="lang"><a href="#" id="sw">English</a></span>
+  <h1><i></i>TesseraOS</h1>
+  <span class="ver">Firmware __VERSION__ · M5Stack Cardputer (StampS3)</span>
+  <img class="shot" src="screen.png" alt="TesseraOS">
+
+  <p data-l="it">Un launcher per il Cardputer: il sistema sta nella memoria dello StampS3, le app e i file
+    sulla microSD. Questa pagina installa il firmware via USB la prima volta; poi il Cardputer si
+    aggiorna da solo via Wi-Fi.</p>
+  <p data-l="en">A launcher for the Cardputer: the system lives in the StampS3 flash, apps and files on
+    the microSD. This page installs the firmware over USB the first time; after that the Cardputer
+    updates itself over Wi-Fi.</p>
+
+  <div class="card">
+    <h2 data-l="it">1 · Installa</h2><h2 data-l="en">1 · Install</h2>
+    <p data-l="it">Usa <b>Chrome</b> o <b>Edge</b> da computer. Collega il Cardputer con un cavo USB-C che
+      trasmette dati, accendilo, premi il pulsante e scegli la porta seriale ("USB JTAG/serial debug unit").</p>
+    <p data-l="en">Use desktop <b>Chrome</b> or <b>Edge</b>. Connect the Cardputer with a USB-C data cable,
+      switch it on, press the button and pick the serial port ("USB JTAG/serial debug unit").</p>
+    <esp-web-install-button manifest="manifest.json?v=__VERSION__">
+      <button slot="activate"><span data-l="it">Collega e installa TesseraOS</span><span data-l="en">Connect &amp; install TesseraOS</span></button>
+      <span slot="unsupported" class="bad">Browser senza Web Serial: usa Chrome o Edge da computer. / This browser cannot talk to USB devices: use desktop Chrome or Edge.</span>
+      <span slot="not-allowed" class="bad">Serve HTTPS. / This page needs HTTPS.</span>
+    </esp-web-install-button>
+    <p class="note" data-l="it"><b>Prima installazione</b> (dal firmware di fabbrica o da un altro):
+      lascia spuntato <b>Erase device</b>. <b>Aggiornamento</b> di un Cardputer che ha già TesseraOS:
+      toglilo, così le impostazioni e il Wi-Fi restano. La microSD non viene mai toccata.</p>
+    <p class="note" data-l="en"><b>First install</b> (from the factory firmware or another one): keep
+      <b>Erase device</b> checked. <b>Updating</b> a Cardputer that already runs TesseraOS: uncheck it,
+      so settings and Wi-Fi are kept. The microSD is never touched.</p>
+    <p class="note" data-l="it">La porta non compare? Prova un altro cavo (molti caricano soltanto). Poi
+      metti il Cardputer in modalità download: spegnilo, tieni premuto <kbd>G0</kbd> (il pulsante sullo
+      StampS3, in alto a destra) e accendilo o collega il cavo, poi rilascia.</p>
+    <p class="note" data-l="en">The port does not show up? Try another cable (many only charge). Then put
+      the Cardputer in download mode: switch it off, hold <kbd>G0</kbd> (the button on the StampS3, top
+      right) while switching it on or plugging the cable in, then release it.</p>
+  </div>
+
+  <div class="card">
+    <h2 data-l="it">2 · Primo avvio</h2><h2 data-l="en">2 · First start</h2>
+    <ol data-l="it">
+      <li>Inserisci una microSD formattata <b>FAT32</b> (servirà per le app).</li>
+      <li>Nella home <kbd>,</kbd> e <kbd>/</kbd> scorrono le app, <kbd>ok</kbd> apre, <kbd>`</kbd> torna indietro,
+        <kbd>G0</kbd> riporta alla home. Nei menu <kbd>;</kbd> e <kbd>.</kbd> salgono e scendono.</li>
+      <li>Apri <b>Wi-Fi</b>, scegli la rete e scrivi la password con la tastiera (<kbd>tab</kbd> la mostra).</li>
+      <li>Da lì in poi <b>Aggiornamenti</b> scarica le nuove versioni da GitHub.</li>
+    </ol>
+    <ol data-l="en">
+      <li>Insert a microSD card formatted <b>FAT32</b> (apps will live there).</li>
+      <li>On the home <kbd>,</kbd> and <kbd>/</kbd> move through the apps, <kbd>ok</kbd> opens, <kbd>`</kbd> goes back,
+        <kbd>G0</kbd> returns to the home. In menus <kbd>;</kbd> and <kbd>.</kbd> move up and down.</li>
+      <li>Open <b>Wi-Fi</b>, pick your network and type the password on the keyboard (<kbd>tab</kbd> shows it).</li>
+      <li>From then on <b>Updates</b> downloads new versions from GitHub.</li>
+    </ol>
+  </div>
+  <p class="note"><a href="https://github.com/raxp122/Cardputer-Developement">GitHub: source, roadmap, changelog</a></p>
+</div>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js"></script>
+<script>
+const b = document.body, sw = document.getElementById('sw');
+function set(l){ b.className = l; document.documentElement.lang = l; sw.textContent = l === 'it' ? 'English' : 'Italiano'; }
+if (!navigator.language.startsWith('it')) set('en');
+sw.onclick = e => { e.preventDefault(); set(b.className === 'it' ? 'en' : 'it'); };
+</script>
+</body>
+</html>

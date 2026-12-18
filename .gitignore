@@ -1,0 +1,12 @@
+build/
+sdkconfig
+sdkconfig.old
+version.txt
+managed_components/
+dependencies.lock
+tests/test_core
+tools/sim/out/
+tools/sim/sim
+__pycache__/
+*.bin
+tools/sim/sd/
