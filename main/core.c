@@ -264,6 +264,57 @@ const char *grove_unit_chip(uint8_t addr) { int i = grove_find(addr); return i <
 
 /* ---------------- text ---------------- */
 
+uint32_t text_fold(uint32_t c)
+{
+    if (c >= 'A' && c <= 'Z') return c + 32;
+    if (c < 0xC0 || c > 0xFF) return c;
+    // 0xC0-0xFF of Latin-1 to the plain letter
+    static const char base[] = "aaaaaaaceeeeiiiidnooooo*ouuuuyts"   // C0-DF
+                               "aaaaaaaceeeeiiiidnooooo/ouuuuyty";  // E0-FF
+    char b = base[c - 0xC0];
+    return (b == '*' || b == '/') ? c : (uint32_t)b;
+}
+
+int name_cmp(const char *a, const char *b)
+{
+    while (*a && *b) {
+        uint32_t x = text_fold(utf8_next(&a)), y = text_fold(utf8_next(&b));
+        if (x != y) return x < y ? -1 : 1;
+    }
+    return *a ? 1 : *b ? -1 : 0;
+}
+
+// does the folded name at s start with the folded query q (of n code points)?
+static bool fold_prefix(const char *s, const uint32_t *q, int n)
+{
+    for (int i = 0; i < n; i++) {
+        if (!*s || text_fold(utf8_next(&s)) != q[i]) return false;
+    }
+    return true;
+}
+
+int search_score(const char *name, const char *query)
+{
+    uint32_t q[48];
+    int n = 0;
+    while (*query == ' ') query++;
+    while (*query && n < 48) q[n++] = text_fold(utf8_next(&query));
+    while (n > 0 && q[n - 1] == ' ') n--;
+    if (!n) return 1;
+    int best = 0;
+    bool word_start = true;
+    for (const char *s = name; *s;) {
+        if (fold_prefix(s, q, n)) {
+            int sc = s == name ? 3 : word_start ? 2 : 1;
+            if (sc > best) best = sc;
+        }
+        uint32_t c = utf8_next(&s);
+        word_start = !((c >= '0' && c <= '9') || text_fold(c) != c || (c >= 'a' && c <= 'z') ||
+                       (c >= 0xC0 && c <= 0xFF));
+    }
+    return best;
+}
+
 uint32_t utf8_next(const char **ps)
 {
     const unsigned char *s = (const unsigned char *)*ps;

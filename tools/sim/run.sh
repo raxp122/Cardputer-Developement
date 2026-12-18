@@ -21,7 +21,7 @@ fi
 ${CC:-cc} -std=gnu11 -Wall -Wextra -Wno-missing-field-initializers -Wno-format-truncation -O1 -g \
     -DSD_ROOT='"tools/sim/sd"' -DLUAI_MAXCCALLS=64 -Imain -Imain/apps -Itools/sim -Icomponents/lua/src \
     tools/sim/sim_main.c tools/sim/stubs.c main/core.c main/gfx.c main/ui.c main/i18n.c \
-    main/appfs.c main/lapp.c main/apps/*.c main/fonts/assets.c "$OBJ/liblua.a" -lm -o tools/sim/sim
+    main/appfs.c main/lapp.c main/launcher.c main/apps/*.c main/fonts/assets.c "$OBJ/liblua.a" -lm -o tools/sim/sim
 ./tools/sim/sim "$OUT"
 python3 - "$OUT" <<'PY'
 import glob, os, sys

@@ -27,6 +27,8 @@ is a folder copied to the card.
 ```
 
 `name` and `version` are needed; the `_it` fields are shown when the Cardputer is in Italian.
+An installed app shows up on the home with the built-in apps, in alphabetical order by its name,
+as a coloured tile with its initial, and the search finds it; **Apps** lists them too.
 
 ### Publishing in the catalogue
 

@@ -21,9 +21,12 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   (`make -C tests` lo esegue: `test_<app>.lua`).
 - `main/ui.*`: pila di schermate (`screen_t`), barra di stato, liste, campo di testo, conferme,
   messaggi, toast.
-- `main/apps/`: una schermata per file (home, sdapps, store_app, wifi, update, settings_app, info,
-  keytest, grove_app).
-  Le app nuove vanno in fondo all'elenco `APPS` di `home.c`.
+- `main/apps/`: una schermata per file (home, search, sdapps, store_app, wifi, update,
+  settings_app, info, keytest, grove_app).
+- `main/launcher.*`: l'elenco della home e della ricerca, app integrate (`BUILTIN`) e app della
+  microSD insieme, in ordine alfabetico (`name_cmp`, `search_score` in `core.c`); si rilegge quando
+  cambiano le app (`app_generation()`), la microSD o la lingua. Le app integrate nuove vanno in
+  `BUILTIN` (l'ordine lo fa il nome).
 - `main/wifi_mgr.*` (da AmuletOS, senza hotspot), `main/ota.*`: aggiornamenti dalle release di
   GitHub e da `/tessera/update.bin` sulla microSD.
 - `main/sd.*`: microSD montata in `/sd`, cartella del sistema `/sd/tessera`.

@@ -108,6 +108,15 @@ uint32_t utf8_next(const char **s);
 void utf8_pop(char *s);
 // "1.2 MB", "640 KB", "12 B"
 void fmt_size(char *out, size_t n, uint64_t bytes);
+// a code point folded for comparing names: lower case, Latin-1 letters without accents
+// ("É" -> 'e', "ß" -> 's'); others as they are
+uint32_t text_fold(uint32_t c);
+// order of two names for the launcher: like strcmp, ignoring case and accents
+int  name_cmp(const char *a, const char *b);
+// how well a name matches what was typed in the search (case and accents ignored, spaces
+// around the query too): 0 no match, 1 inside a word, 2 start of a word, 3 start of the
+// name; an empty query matches everything with 1
+int  search_score(const char *name, const char *query);
 
 /* ---------------- apps on the microSD (ROADMAP.md, phase 2) ---------------- */
 // folder name of an app: 1-24 characters among a-z 0-9 _ -

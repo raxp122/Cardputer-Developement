@@ -217,6 +217,18 @@ def icon_store(n):
     return finish(img, n)
 
 
+def icon_search(n):
+    """a magnifying glass: search the apps"""
+    img, d = canvas(n)
+    u = n * S
+    w = u * 0.11
+    d.ellipse([u * 0.12, u * 0.12, u * 0.66, u * 0.66], outline=255, width=int(w))
+    d.line([u * 0.58, u * 0.58, u * 0.86, u * 0.86], fill=255, width=int(w * 1.4))
+    r = w * 0.7
+    d.ellipse([u * 0.86 - r, u * 0.86 - r, u * 0.86 + r, u * 0.86 + r], fill=255)
+    return finish(img, n)
+
+
 ICONS = [
     # name, function, size
     ("icon_apps", icon_apps, 36),
@@ -227,6 +239,7 @@ ICONS = [
     ("icon_keys", icon_keys, 36),
     ("icon_folder", icon_folder, 36),
     ("icon_grove", icon_grove, 36),
+    ("icon_search", icon_search, 36),
     ("icon_apps_s", icon_apps, 22),
     ("icon_wifi_s", icon_wifi, 22),
     ("icon_update_s", icon_update, 22),
@@ -236,6 +249,7 @@ ICONS = [
     ("icon_folder_s", icon_folder, 22),
     ("icon_grove_s", icon_grove, 22),
     ("icon_store_s", icon_store, 22),
+    ("icon_search_s", icon_search, 22),
     ("icon_lock_xs", icon_lock, 9),
 ]
 

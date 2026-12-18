@@ -129,6 +129,11 @@ typedef enum {
     S_LUA_TIMEOUT,
     S_LUA_NOMEM,
     S_LUA_NO_MAIN,
+    S_SEARCH,
+    S_SUB_SEARCH,
+    S_SEARCH_NONE,
+    S_HINT_SEARCH,
+    S_SUB_SD_APP,
     S_COUNT,
 } str_t;
 

@@ -115,8 +115,12 @@ static bool u_end(void *c)
     return ok;
 }
 
+static int generation;
+int app_generation(void) { return generation; }
+
 int app_install(const char *path, const char *id)
 {
+    generation++;
     if (!app_id_ok(id)) return TPK_ERR_NAME;
     unpack_t u = {.id = id};
     u.in = fopen(path, "rb");
@@ -146,6 +150,7 @@ int app_install(const char *path, const char *id)
 
 bool app_remove(const char *id)
 {
+    generation++;
     if (!app_id_ok(id)) return false;
     char dir[128], path[300];
     app_path(dir, sizeof(dir), id, NULL);

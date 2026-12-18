@@ -62,6 +62,8 @@ static void run_ms(int ms)
     }
 }
 static void code(int c) { key_ev((key_ev_t){.code = (uint8_t)c, .kid = 0}); }
+// from the home: type the name of an app in the search and open it
+static void open_app(const char *name) { home(); keys(name); enter(); }
 
 // an app that breaks while drawing, for the error message
 static void broken_app(void)
@@ -110,33 +112,34 @@ int main(int argc, char **argv)
     ui_init(&home_screen);
     reset_state();
 
-    shot("01_home_apps");
-    press('/'); shot("02_home_wifi");
+    // the home: the search, then the apps in alphabetical order (Aggiornamenti, App, ... Wi-Fi)
+    shot("01_home_search");
+    press(','); shot("02_home_wifi");
     sim.ota = OTA_AVAILABLE; strcpy(sim.ota_latest, "0.1.15");
-    press('/'); shot("03_home_update_available");
-    press('/'); press('/'); shot("04_home_info");
+    press('/'); press('/'); shot("03_home_update_available");
+    press('/'); press('/'); press('/'); shot("04_home_info");
 
     reset_state();
-    enter(); shot("05_apps_list");
+    open_app("App"); shot("05_apps_list");
     reset_state();
     sim.sd = false;
-    enter(); shot("06_apps_no_sd");
+    open_app("App"); shot("06_apps_no_sd");
 
     reset_state();
-    press('/'); enter(); shot("07_wifi");
+    open_app("Wi-Fi"); shot("07_wifi");
     press('.'); press('.'); press('.'); shot("08_wifi_select");
     enter(); keys("Segreta!23"); shot("09_wifi_password");
     key_ev((key_ev_t){.code = K_TAB}); shot("10_wifi_password_shown");
     enter(); shot("11_wifi_connecting");
     reset_state();
     sim.wifi = WIFI_NO_NETWORK; sim.wifi_failed = true; sim.scanning = true;
-    press('/'); enter(); shot("12_wifi_failed");
+    open_app("Wi-Fi"); shot("12_wifi_failed");
     reset_state();
-    press('/'); enter(); press('.'); enter(); shot("13_wifi_forget_confirm");
+    open_app("Wi-Fi"); press('.'); enter(); shot("13_wifi_forget_confirm");
 
     reset_state();
     sim.ota = OTA_AVAILABLE; strcpy(sim.ota_latest, "0.1.15");
-    press('/'); press('/'); enter(); shot("14_update_available");
+    open_app("Aggiornamenti"); shot("14_update_available");
     enter(); press('/'); shot("15_update_confirm");
     back();
     sim.ota = OTA_DOWNLOADING; sim.ota_prog = 42;
@@ -145,21 +148,21 @@ int main(int argc, char **argv)
     shot("17_update_error");
     reset_state();
     sim.wifi = WIFI_NO_NETWORK; sim.ota = OTA_IDLE; strcpy(sim.ota_latest, "");
-    press('/'); press('/'); enter(); shot("18_update_offline");
+    open_app("Aggiornamenti"); shot("18_update_offline");
 
     reset_state();
-    press(','); press(','); press(','); enter(); shot("19_settings");
+    open_app("Impostazioni"); shot("19_settings");
     press('.'); shot("20_settings_brightness");
     press('/'); shot("21_settings_brightness_up");
     for (int i = 0; i < 9; i++) press('.');
     shot("22_settings_bottom");
 
     reset_state();
-    press(','); press(','); enter(); shot("23_info");
+    open_app("Info"); shot("23_info");
     press('.'); press('.'); press('.'); press('.'); shot("24_info_scrolled");
 
     reset_state();
-    press(','); enter();
+    open_app("Test tastiera");
     sim.held = (1ULL << KID_FN) | (1ULL << 39);
     { key_ev_t e; key_translate(39, MOD_FN, &e); key_ev(e); }
     shot("25_keytest");
@@ -167,7 +170,7 @@ int main(int argc, char **argv)
     reset_state();
     g_set.lang = LANG_EN;
     shot("26_home_en");
-    press('/'); press('/'); enter(); shot("27_update_en");
+    open_app("Updates"); shot("27_update_en");
     reset_state();
     ui_toast("Aggiornamento 0.1.15 disponibile");
     shot("28_toast");
@@ -176,24 +179,24 @@ int main(int argc, char **argv)
     shot("29_home_low_battery");
 
     reset_state();
-    press(','); shot("30_home_grove");
+    press(','); press(','); press(','); shot("30_home_grove");
     sim.n_grove = 0;
     enter(); shot("31_grove_empty");
     reset_state();
     sim.grove[0] = 0x44; sim.grove[1] = 0x62; sim.grove[2] = 0x76; sim.grove[3] = 0x10;
     sim.n_grove = 4;
-    press(','); enter(); shot("32_grove_units");
+    open_app("Porta Grove"); shot("32_grove_units");
     press('.'); enter(); shot("33_grove_detail");
     reset_state();
     sim.n_grove = -1;
-    press(','); enter(); shot("34_grove_stuck");
+    open_app("Porta Grove"); shot("34_grove_stuck");
 
     /* ---- apps on the microSD: catalogue, Lua engine, the first apps ---- */
     reset_state();
     sim.wifi = WIFI_NO_NETWORK;
-    enter(); enter(); shot("35_store_no_wifi");
+    open_app("App"); enter(); shot("35_store_no_wifi");
     reset_state();
-    enter(); enter(); shot("36_store_list");
+    open_app("App"); enter(); shot("36_store_list");
     enter(); shot("37_store_installed");
     for (int i = 0; i < 4; i++) { press('.'); enter(); }
     press(','); press(','); press(','); shot("38_store_all_installed");
@@ -204,18 +207,24 @@ int main(int argc, char **argv)
     press('/'); run_ms(1720); press('.'); run_ms(1290); press(','); run_ms(1100); press(';'); run_ms(400);
     shot("41_snake_running");
     run_ms(8000); shot("42_snake_over");
+    // the apps of the microSD are on the home too, and the search finds them
+    home(); for (int i = 0; i < 6; i++) press('/');   // 2048, Aggiornamenti, App, Calcolatrice, Cronometro, Dadi
+    shot("69_home_sd_app");
+    home(); press('c'); shot("70_search");
+    keys("ro"); shot("71_search_typed");
+    keys("xyz"); shot("72_search_none");
     // 2048
-    home(); enter(); press('.'); enter();
+    open_app("2048");
     press('/'); press('.'); press(','); press('.'); press('/'); press('.'); press(';'); press(',');
     run_ms(100); shot("43_2048");
     // Calculator
-    home(); enter(); press('.'); press('.'); enter();
+    open_app("Calcolatrice");
     keys("2*(3+4)^2"); enter();
     keys("sqrt(2)"); enter();
     keys("1/3+ans"); enter();
     keys("10/4,5"); shot("44_calc");
     // Stopwatch and timer
-    home(); enter(); press('.'); press('.'); press('.'); enter();
+    open_app("Cronometro");
     enter(); run_ms(23400); press('l'); run_ms(41300); press('l'); run_ms(5200); shot("45_stopwatch");
     code(K_TAB); press(';'); press(';'); run_ms(100); shot("46_timer");
     for (int i = 0; i < 6; i++) press('.');
@@ -224,13 +233,12 @@ int main(int argc, char **argv)
     // an app with a bug: the message says where
     home();
     broken_app();
-    enter(); for (int i = 0; i < 5; i++) press('.');   // "Rotta" comes after "Dadi"
+    open_app("App"); for (int i = 0; i < 5; i++) press('.');   // "Rotta" comes after "Dadi"
     enter(); shot("49_app_error");
     back(); code(K_DELETE); shot("50_app_remove_confirm");
     press('/'); enter(); shot("51_app_removed");
     // Dice
-    home(); enter(); for (int i = 0; i < 4; i++) press('.');
-    enter(); shot("54_dice_start");
+    open_app("Dadi"); shot("54_dice_start");
     enter(); run_ms(250); shot("55_dice_rolling");
     run_ms(600); shot("56_dice_d20");
     press('m'); enter(); run_ms(800); shot("57_dice_advantage");
@@ -251,7 +259,7 @@ int main(int argc, char **argv)
     // English
     reset_state();
     g_set.lang = LANG_EN;
-    enter(); shot("52_apps_en");
+    open_app("Apps"); shot("52_apps_en");
     enter(); shot("53_store_en");
     back(); for (int i = 0; i < 3; i++) press('.');   // 2048, Calculator, Dice
     enter(); enter(); run_ms(800); shot("68_dice_en");

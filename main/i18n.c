@@ -11,7 +11,7 @@ static const char *const STR[S_COUNT][LANG_COUNT] = {
     [S_INPUT_SHOW] = {"tab: mostra", "tab: show"},
     [S_INPUT_HIDE] = {"tab: nascondi", "tab: hide"},
     [S_HINT_INPUT] = {"ok conferma · del cancella · fn+esc annulla", "ok confirm · del delete · fn+esc cancel"},
-    [S_HINT_HOME] = {", / scegli · ok apri · G0 torna qui", ", / choose · ok open · G0 comes back here"},
+    [S_HINT_HOME] = {", / scegli · ok apri · lettere: cerca", ", / choose · ok open · letters: search"},
     [S_HINT_LIST] = {"; . scegli · ok apri · ` indietro", "; . choose · ok open · ` back"},
     [S_HINT_SETTINGS] = {"; . scegli · , / cambia · ok apri · ` indietro", "; . choose · , / change · ok open · ` back"},
     [S_HINT_WIFI] = {"; . scegli · ok connetti · r cerca · ` indietro", "; . choose · ok connect · r scan · ` back"},
@@ -127,6 +127,11 @@ static const char *const STR[S_COUNT][LANG_COUNT] = {
     [S_LUA_TIMEOUT] = {"l'app non risponde (ciclo infinito?)", "the app does not respond (endless loop?)"},
     [S_LUA_NOMEM] = {"memoria esaurita", "out of memory"},
     [S_LUA_NO_MAIN] = {"manca main.lua", "main.lua is missing"},
+    [S_SEARCH] = {"Cerca", "Search"},
+    [S_SUB_SEARCH] = {"Scrivi il nome di un'app", "Type the name of an app"},
+    [S_SEARCH_NONE] = {"Nessuna app con questo nome", "No app with this name"},
+    [S_HINT_SEARCH] = {"ok apre · ; . sceglie · ` indietro", "ok opens · ; . choose · ` back"},
+    [S_SUB_SD_APP] = {"App sulla microSD", "App on the microSD"},
 };
 
 const char *T(str_t s)

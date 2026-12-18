@@ -58,7 +58,8 @@ needs a firmware update.
       every release; the Cardputer lists it, installs an app into its folder, updates it when the
       version grows; `fn`+`del` removes it
 - [ ] Apps from other repositories in the catalogue (a list of sources)
-- [ ] App icons in the launcher next to the built-in apps
+- [x] Apps of the microSD on the home with the built-in ones, alphabetical order, search
+- [ ] App icons drawn by the apps (today: a coloured tile with the initial)
 - [x] First apps: Snake, 2048, Calculator, Stopwatch with a countdown timer
 - [x] Dice (as on AmuletOS, redrawn for the small screen); the API gained `gfx.poly`,
       `gfx.polyline` and `require`, the app loads its screens on demand to stay small in RAM

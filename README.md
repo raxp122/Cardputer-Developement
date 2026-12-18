@@ -5,7 +5,8 @@ PSRAM): a launcher whose system lives in the StampS3 flash and updates itself ov
 and files live on the microSD.
 
 <p>
-<img src="docs/img/01_home_apps.png" width="360">
+<img src="docs/img/69_home_sd_app.png" width="360">
+<img src="docs/img/71_search_typed.png" width="360">
 <img src="docs/img/07_wifi.png" width="360">
 <img src="docs/img/14_update_available.png" width="360">
 <img src="docs/img/25_keytest.png" width="360">
@@ -13,13 +14,16 @@ and files live on the microSD.
 <img src="docs/img/41_snake_running.png" width="360">
 <img src="docs/img/43_2048.png" width="360">
 <img src="docs/img/45_stopwatch.png" width="360">
+<img src="docs/img/56_dice_d20.png" width="360">
 </p>
 
 *(screens from the simulator, `tools/sim`)*
 
 ## What it does today
 
-- Launcher with apps in a carousel, status bar with time, Wi-Fi and battery
+- Launcher: one carousel with the built-in apps and the apps of the microSD in alphabetical order,
+  the **search** first (type a letter on the home: the list narrows while you type); status bar
+  with time, Wi-Fi and battery
 - **Wi-Fi**: scan, password typed on the keyboard, hidden networks, automatic reconnection, time from NTP
 - **Updates**: from the latest GitHub release (OTA, with automatic rollback if a new version does
   not start) or offline from `/tessera/update.bin` on the microSD
