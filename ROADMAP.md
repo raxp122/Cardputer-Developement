@@ -60,6 +60,8 @@ needs a firmware update.
 - [ ] Apps from other repositories in the catalogue (a list of sources)
 - [ ] App icons in the launcher next to the built-in apps
 - [x] First apps: Snake, 2048, Calculator, Stopwatch with a countdown timer
+- [x] Dice (as on AmuletOS, redrawn for the small screen); the API gained `gfx.poly`,
+      `gfx.polyline` and `require`, the app loads its screens on demand to stay small in RAM
 
 ## Sensors on the Grove port (port A, I2C)
 

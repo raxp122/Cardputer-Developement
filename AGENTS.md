@@ -16,7 +16,9 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
 - `main/fonts/assets.c`: font (DejaVu Sans, Latin-1) e icone, generati da `tools/gen_assets.py`
   (il file generato sta in git; le icone sono disegnate dallo script, originali).
 - `main/kbd.*`: scansione della matrice; `main/core.*`: mappa dei tasti, debounce, ripetizione,
-  versioni, batteria, UTF-8 (logica pura, coperta dai test in `tests/`).
+  versioni, batteria, UTF-8 (logica pura, coperta dai test in `tests/`). La logica pura delle app
+  Lua sta in un modulo a parte dell'app (es. `apps/dice/dice.lua`) e si prova con `tests/lua_test`
+  (`make -C tests` lo esegue: `test_<app>.lua`).
 - `main/ui.*`: pila di schermate (`screen_t`), barra di stato, liste, campo di testo, conferme,
   messaggi, toast.
 - `main/apps/`: una schermata per file (home, sdapps, store_app, wifi, update, settings_app, info,
@@ -57,7 +59,10 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
 - Impostazioni: i campi nuovi di `settings_t` vanno in fondo, `SETTINGS_LEN` sull'ultimo campo,
   meglio con 0 come valore predefinito.
 - Niente PSRAM: niente buffer grandi allocati per sempre; i download usano buffer piccoli e
-  vengono liberati. Controllare la RAM in Info dopo ogni funzione nuova.
+  vengono liberati. Controllare la RAM in Info dopo ogni funzione nuova. Le app Lua hanno circa
+  90 KB: il codice caricato pesa ~2,5 volte il sorgente, quindi le app grandi caricano le
+  schermate rare con `load(fs.read(...))` e le liberano alla chiusura (vedi `apps/dice`). Il
+  simulatore gira a 64 bit e misura circa il 30% in più del Cardputer.
 - Nuova logica pura: prima in `core.c` con i test, poi interfaccia e hardware.
 - Ogni stringa nuova va in `i18n.h`/`i18n.c` in tutte e due le lingue. Il font copre Latin-1:
   accenti sì, emoji e simboli come `›` `…` no (`…` viene disegnato come tre punti). Icone nuove in

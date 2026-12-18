@@ -13,3 +13,4 @@ tools/sim/sd/
 tools/sim/build/
 tools/sim/pkg/
 dist/
+tests/lua_test

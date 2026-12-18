@@ -195,11 +195,12 @@ int main(int argc, char **argv)
     reset_state();
     enter(); enter(); shot("36_store_list");
     enter(); shot("37_store_installed");
-    press('.'); enter(); press('.'); enter(); press('.'); enter();
-    press(','); press(','); shot("38_store_all_installed");
+    for (int i = 0; i < 4; i++) { press('.'); enter(); }
+    press(','); press(','); press(','); shot("38_store_all_installed");
     back(); shot("39_apps_installed");
-    // Snake (installed apps are sorted by name: 2048, Calcolatrice, Cronometro, Serpente)
-    press('.'); press('.'); press('.'); press('.'); enter(); shot("40_snake_ready");
+    // Snake (installed apps are sorted by name: 2048, Calcolatrice, Cronometro, Dadi, Serpente)
+    for (int i = 0; i < 5; i++) press('.');
+    enter(); shot("40_snake_ready");
     press('/'); run_ms(1720); press('.'); run_ms(1290); press(','); run_ms(1100); press(';'); run_ms(400);
     shot("41_snake_running");
     run_ms(8000); shot("42_snake_over");
@@ -223,14 +224,36 @@ int main(int argc, char **argv)
     // an app with a bug: the message says where
     home();
     broken_app();
-    enter(); for (int i = 0; i < 4; i++) press('.');   // "Rotta" comes after "Cronometro"
+    enter(); for (int i = 0; i < 5; i++) press('.');   // "Rotta" comes after "Dadi"
     enter(); shot("49_app_error");
     back(); code(K_DELETE); shot("50_app_remove_confirm");
     press('/'); enter(); shot("51_app_removed");
+    // Dice
+    home(); enter(); for (int i = 0; i < 4; i++) press('.');
+    enter(); shot("54_dice_start");
+    enter(); run_ms(250); shot("55_dice_rolling");
+    run_ms(600); shot("56_dice_d20");
+    press('m'); enter(); run_ms(800); shot("57_dice_advantage");
+    keys("3d8+2"); shot("58_dice_typing");
+    enter(); run_ms(800); shot("59_dice_many");
+    keys("8d6"); enter(); run_ms(800);
+    press('s'); keys("Palla di fuoco"); shot("60_dice_name");
+    enter(); press('l'); shot("61_dice_saved");
+    back(); keys("dh+1"); enter(); run_ms(800); shot("62_dice_daggerheart");
+    code(K_DELETE);   // back to d20
+    for (int i = 0; i < 150; i++) { enter(); run_ms(700); }
+    press('h'); shot("63_dice_history");
+    back(); press('c'); shot("64_dice_abilities");
+    back(); press('i'); shot("65_dice_stats");
+    back(); press('?'); shot("66_dice_keys");
+    back(); press('/'); press('.'); press('-'); shot("67_dice_changed");
+
     // English
     reset_state();
     g_set.lang = LANG_EN;
     enter(); shot("52_apps_en");
     enter(); shot("53_store_en");
+    back(); for (int i = 0; i < 3; i++) press('.');   // 2048, Calculator, Dice
+    enter(); enter(); run_ms(800); shot("68_dice_en");
     return 0;
 }

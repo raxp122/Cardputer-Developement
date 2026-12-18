@@ -32,7 +32,9 @@ and files live on the microSD.
 - **Apps** on the microSD, written in **Lua 5.4** ([how to write one](docs/apps.md)): the
   catalogue (**Apps › Get apps**) downloads them from the latest release over Wi-Fi, installs and
   updates them; `fn`+`del` removes one. The first apps: **Snake**, **2048**, **Calculator**,
-  **Stopwatch** (with laps and a countdown timer), in [`apps/`](apps)
+  **Stopwatch** (with laps and a countdown timer) and **Dice** (D&D and Daggerheart: d4 to d100,
+  advantage, typed rolls such as `4d6kh3`, saved rolls, history, ability scores, statistics), in
+  [`apps/`](apps)
 
 ## Install
 

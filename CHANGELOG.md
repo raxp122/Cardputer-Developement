@@ -22,3 +22,10 @@ First version of TesseraOS for the M5Stack Cardputer (StampS3, 8 MB flash, no PS
   the `.tpk` packages (written by `tools/pack_apps.py` from `apps/` in CI); `fn`+`del` removes an app
 - First apps: Snake, 2048, Calculator, Stopwatch with laps and a countdown timer
 - Simulator: runs the Lua apps through the real catalogue and engine
+- Dice app: D&D (d4 to d100, advantage and disadvantage, natural 20 and 1, `4d6kh3`) and
+  Daggerheart (Hope and Fear d12, +d6 / -d6), typed rolls, saved rolls, history, ability
+  scores, statistics with a fairness check; the dice drawn as polygons for the small screen;
+  its screens are loaded only while open
+- App API: `gfx.poly` (anti-aliased filled polygon), `gfx.polyline`, `require` for the files
+  of the app
+- Tests: the Lua modules of the apps run on the PC too (`tests/lua_test.c`, `tests/test_dice.lua`)

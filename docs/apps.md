@@ -82,6 +82,8 @@ Colours are RGB565 numbers. `gfx.rgb(r, g, b)` makes one; the theme colours are 
 | `gfx.rrect(x, y, w, h, r, c)` / `gfx.rframe(...)` | rounded, smooth corners |
 | `gfx.circle(x, y, r, c)` | filled circle |
 | `gfx.line(x0, y0, x1, y1, c)` | |
+| `gfx.poly(points, c)` | filled polygon with smooth edges; `points` is `{x1, y1, x2, y2, ...}` (3-32 corners, fractions allowed) |
+| `gfx.polyline(points, c, closed)` | the same points joined by lines; `closed` joins the last one to the first |
 | `gfx.pixel(x, y, c)` | |
 | `gfx.text(x, y, s, c, font, align)` | `y` is the top of the line; `font` `"s"` `"m"` `"b"` `"l"` `"xl"` (10, 12, 12 bold, 17 bold, 30 px); `align` `"left"` `"center"` `"right"` (from `x`); returns the x after the text |
 | `gfx.textw(s, font)` | width in pixels |
@@ -130,10 +132,26 @@ Only inside the folder of the app, at most 64 KB per file.
 `utf8`, `coroutine` and the base functions; `io`, `os`, `package`, `debug`, `dofile` and
 `loadfile` are not there (use `fs` and `sys`), and `load` takes text only.
 
+`require("name")` runs `name.lua` of the app folder once and returns what it returns (the
+same value at every later call), as in standard Lua: use it for code that is always needed.
+
 ## Limits
 
 - **Memory**: no PSRAM on this Cardputer. An app gets what the system does not need (about
   90 KB with Wi-Fi on, up to 192 KB); past that, Lua reports "out of memory" and the app stops.
+  Code costs more than its text: loaded, a Lua file takes about 2.5 times its size (a 16 KB
+  `main.lua` takes about 37 KB on the PC, a bit less on the Cardputer). A big app keeps in
+  `main.lua` only what it always needs and loads the other screens when they open, so they are
+  freed when they close (the Dice app does this):
+
+  ```lua
+  local screen = load(fs.read("stats.lua"), "@stats.lua")(shared)   -- stats.lua ends with `return {...}`
+  ...
+  screen = nil; collectgarbage()                                      -- closed
+  ```
+
+  `sys.mem()` says how much the app uses. The simulator runs on a 64-bit PC, where Lua
+  takes about 30% more than on the Cardputer.
 - **Time**: a call that takes more than 3 seconds is stopped (an endless loop).
 - An error stops the app with a message that says the line (`main.lua:12: ...`).
 
