@@ -7,6 +7,7 @@
 #include "gfx.h"
 #include "i18n.h"
 #include "kbd.h"
+#include "lapp.h"
 #include "ota.h"
 #include "sd.h"
 #include "settings.h"
@@ -17,6 +18,17 @@
 #include "freertos/task.h"
 
 static const char *TAG = "main";
+static bool screen_off;
+
+static void screen_wake(void)
+{
+    screen_off = false;
+    display_sleep(false);
+    ui_dirty();
+    ui_draw();
+    display_flush();
+    board_backlight(g_set.brightness);
+}
 
 void app_main(void)
 {
@@ -41,7 +53,7 @@ void app_main(void)
     ota_auto_start();
 
     uint32_t last_tick = 0, last_input = board_ms();
-    bool screen_off = false, confirmed = false;
+    bool confirmed = false;
     key_ev_t ev[8];
     for (;;) {
         uint32_t now = board_ms();
@@ -49,21 +61,22 @@ void app_main(void)
         for (int i = 0; i < n; i++) {
             last_input = now;
             if (screen_off) {   // the key that wakes the screen does nothing else
-                screen_off = false;
-                display_sleep(false);
-                ui_dirty();
-                ui_draw();
-                display_flush();
-                board_backlight(g_set.brightness);
+                screen_wake();
                 break;
             }
             ui_key(&ev[i]);
+        }
+        // an app that needs to be seen (a timer that rings)
+        if (lapp_awake()) {
+            last_input = now;
+            if (screen_off) screen_wake();
         }
         if (now - last_tick >= 100) {
             last_tick = now;
             board_poll();
             ui_tick();
         }
+        ui_frame(now);
         // a new firmware that ran this long without crashing is kept
         if (!confirmed && now > 15000) {
             confirmed = true;

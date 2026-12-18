@@ -47,13 +47,39 @@ static void shot(const char *name)
 {
     for (int i = 0; i < 3; i++) ui_tick();
     ui_draw();
+    if (ui_needs_draw()) ui_draw();   // a screen that changed while drawing (an app error)
     save(name);
     printf("  %s\n", name);
 }
 
+// time goes on: the main loop every 10 ms, the ticks every 100 ms (Lua apps, timers)
+static void run_ms(int ms)
+{
+    for (int t = 0; t < ms; t += 10) {
+        sim.now += 10;
+        ui_frame(sim.now);
+        if (sim.now % 100 == 0) ui_tick();
+    }
+}
+static void code(int c) { key_ev((key_ev_t){.code = (uint8_t)c, .kid = 0}); }
+
+// an app that breaks while drawing, for the error message
+static void broken_app(void)
+{
+    mkdir(SD_APPS "/broken", 0775);
+    FILE *f = fopen(SD_APPS "/broken/app.json", "w");
+    fprintf(f, "{\"name\": \"Broken\", \"name_it\": \"Rotta\", \"version\": \"0.1\"}\n");
+    fclose(f);
+    f = fopen(SD_APPS "/broken/main.lua", "w");
+    fprintf(f, "local player\nfunction draw()\n  gfx.text(8, 8, 'Ciao')\n  gfx.text(8, 30, player.name)\nend\n");
+    fclose(f);
+}
+
 static void reset_state(void)
 {
+    uint32_t now = sim.now;
     memset(&sim, 0, sizeof(sim));
+    sim.now = now + 1000;
     sim.bat_mv = 3930;
     sim.wifi = WIFI_CONNECTED;
     sim.sd = true;
@@ -161,5 +187,50 @@ int main(int argc, char **argv)
     reset_state();
     sim.n_grove = -1;
     press(','); enter(); shot("34_grove_stuck");
+
+    /* ---- apps on the microSD: catalogue, Lua engine, the first apps ---- */
+    reset_state();
+    sim.wifi = WIFI_NO_NETWORK;
+    enter(); enter(); shot("35_store_no_wifi");
+    reset_state();
+    enter(); enter(); shot("36_store_list");
+    enter(); shot("37_store_installed");
+    press('.'); enter(); press('.'); enter(); press('.'); enter();
+    press(','); press(','); shot("38_store_all_installed");
+    back(); shot("39_apps_installed");
+    // Snake (installed apps are sorted by name: 2048, Calcolatrice, Cronometro, Serpente)
+    press('.'); press('.'); press('.'); press('.'); enter(); shot("40_snake_ready");
+    press('/'); run_ms(1720); press('.'); run_ms(1290); press(','); run_ms(1100); press(';'); run_ms(400);
+    shot("41_snake_running");
+    run_ms(8000); shot("42_snake_over");
+    // 2048
+    home(); enter(); press('.'); enter();
+    press('/'); press('.'); press(','); press('.'); press('/'); press('.'); press(';'); press(',');
+    run_ms(100); shot("43_2048");
+    // Calculator
+    home(); enter(); press('.'); press('.'); enter();
+    keys("2*(3+4)^2"); enter();
+    keys("sqrt(2)"); enter();
+    keys("1/3+ans"); enter();
+    keys("10/4,5"); shot("44_calc");
+    // Stopwatch and timer
+    home(); enter(); press('.'); press('.'); press('.'); enter();
+    enter(); run_ms(23400); press('l'); run_ms(41300); press('l'); run_ms(5200); shot("45_stopwatch");
+    code(K_TAB); press(';'); press(';'); run_ms(100); shot("46_timer");
+    for (int i = 0; i < 6; i++) press('.');
+    enter(); run_ms(25000); shot("47_timer_running");
+    run_ms(35000); run_ms(150); shot("48_timer_ringing");
+    // an app with a bug: the message says where
+    home();
+    broken_app();
+    enter(); for (int i = 0; i < 4; i++) press('.');   // "Rotta" comes after "Cronometro"
+    enter(); shot("49_app_error");
+    back(); code(K_DELETE); shot("50_app_remove_confirm");
+    press('/'); enter(); shot("51_app_removed");
+    // English
+    reset_state();
+    g_set.lang = LANG_EN;
+    enter(); shot("52_apps_en");
+    enter(); shot("53_store_en");
     return 0;
 }

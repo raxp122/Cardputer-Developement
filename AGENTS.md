@@ -19,12 +19,19 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   versioni, batteria, UTF-8 (logica pura, coperta dai test in `tests/`).
 - `main/ui.*`: pila di schermate (`screen_t`), barra di stato, liste, campo di testo, conferme,
   messaggi, toast.
-- `main/apps/`: una schermata per file (home, sdapps, wifi, update, settings_app, info, keytest,
-  grove_app).
+- `main/apps/`: una schermata per file (home, sdapps, store_app, wifi, update, settings_app, info,
+  keytest, grove_app).
   Le app nuove vanno in fondo all'elenco `APPS` di `home.c`.
 - `main/wifi_mgr.*` (da AmuletOS, senza hotspot), `main/ota.*`: aggiornamenti dalle release di
   GitHub e da `/tessera/update.bin` sulla microSD.
 - `main/sd.*`: microSD montata in `/sd`, cartella del sistema `/sd/tessera`.
+- App sulla microSD, in Lua 5.4 (`components/lua`, sorgenti originali senza io/os/package/debug):
+  `main/lapp.*` motore e API (`gfx`, `app`, `fs`, `sys`; documentate in `docs/apps.md`: tenere le
+  due cose allineate), `main/appfs.*` cartelle delle app, installazione dei pacchetti, catalogo
+  salvato (codice portabile, lo usa il simulatore), `main/store.*` download del catalogo in un task,
+  `main/net.*` HTTPS con redirect (anche per l'OTA). Le app stanno in `apps/<id>/` (`app.json` +
+  `main.lua`): la CI le impacchetta con `tools/pack_apps.py` (`apps.txt` + `<id>.tpk`, formato in
+  `core.h`) e le allega alla release. Le app nuove vanno anche nelle scene del simulatore.
 - `main/grove.*`: porta Grove A come bus I2C (G2 = SDA, G1 = SCL, 100 kHz), aperto solo mentre
   un'app lo usa. Gli indirizzi delle unità note stanno in `core.c` (`grove_unit_name`). A batteria
   l'interruttore laterale va su 5VOUT per alimentare l'unità.
@@ -34,7 +41,7 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   schermate vanno aggiunte alle scene di `sim_main.c`.
 - `web/`: installer web (ESP Web Tools) pubblicato su GitHub Pages.
 - `.github/workflows/build.yml`: test + simulatore + build a ogni push; su `main` release
-  (`tessera.bin`, `tessera-app.bin`, `version.json`) e installer web.
+  (`tessera.bin`, `tessera-app.bin`, `version.json`, `apps.txt`, `*.tpk`) e installer web.
 
 ## Versioni
 
@@ -56,7 +63,8 @@ porta Grove, batteria letta su G10. Il sistema sta nella flash, app e file sulla
   accenti sì, emoji e simboli come `›` `…` no (`…` viene disegnato come tre punti). Icone nuove in
   `tools/gen_assets.py`, poi rigenerare `assets.c`.
 - L'interfaccia gira in un solo task: gli altri task usano `ui_toast_async()` o uno stato letto
-  dal `tick()` della schermata.
+  dal `tick()` della schermata. Le app Lua girano nello stesso task (stack del main task 12 KB):
+  le API non devono bloccare (rete e attese lunghe in un task, con lo stato letto dopo).
 - Grafica e interfaccia originali (niente asset o UI di altri firmware o marchi).
 - Ogni PR aggiunge le sue modifiche in `CHANGELOG.md` (sezione "Next", in inglese). README in inglese.
 - Push sul branch di lavoro: automatico, a fine lavoro. Merge su `main` (e quindi release OTA)

@@ -82,6 +82,12 @@ void ui_tick(void)
     if (m != bar_min || b != bar_bat || w != bar_wifi) dirty = true;
 }
 
+void ui_frame(uint32_t now)
+{
+    const screen_t *s = ui_top();
+    if (s && s->frame) s->frame(now);
+}
+
 bool ui_needs_draw(void) { return dirty; }
 
 void ui_toast(const char *msg)

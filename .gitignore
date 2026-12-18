@@ -10,3 +10,6 @@ tools/sim/sim
 __pycache__/
 *.bin
 tools/sim/sd/
+tools/sim/build/
+tools/sim/pkg/
+dist/

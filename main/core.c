@@ -308,3 +308,139 @@ void fmt_size(char *out, size_t n, uint64_t b)
     else
         snprintf(out, n, "%u B", (unsigned)b);
 }
+
+/* ---------------- apps on the microSD ---------------- */
+
+bool app_id_ok(const char *id)
+{
+    size_t n = strlen(id);
+    if (n < 1 || n > 24) return false;
+    for (size_t i = 0; i < n; i++) {
+        char c = id[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
+    }
+    return true;
+}
+
+bool app_file_ok(const char *name)
+{
+    size_t n = strlen(name);
+    if (n < 1 || n > 40 || name[0] == '.') return false;
+    for (size_t i = 0; i < n; i++) {
+        char c = name[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+              c == '.' || c == '_' || c == '-'))
+            return false;
+    }
+    return true;
+}
+
+void key_name(const key_ev_t *e, char *out)
+{
+    static const char *const NAMES[] = {
+        [K_ENTER] = "enter", [K_BACKSPACE] = "backspace", [K_DELETE] = "delete", [K_TAB] = "tab",
+        [K_ESC] = "esc", [K_UP] = "up", [K_DOWN] = "down", [K_LEFT] = "left", [K_RIGHT] = "right",
+        [K_HOME] = "home",
+    };
+    out[0] = 0;
+    if (e->code == K_CHAR) {
+        out[0] = e->ch;
+        out[1] = 0;
+    } else if (e->code >= K_F1 && e->code <= K_F12) {
+        snprintf(out, 10, "f%d", e->code - K_F1 + 1);
+    } else if (e->code < sizeof(NAMES) / sizeof(NAMES[0]) && NAMES[e->code]) {
+        strcpy(out, NAMES[e->code]);
+    }
+}
+
+const char *nav_name(nav_t n)
+{
+    switch (n) {
+    case NAV_UP: return "up";
+    case NAV_DOWN: return "down";
+    case NAV_LEFT: return "left";
+    case NAV_RIGHT: return "right";
+    case NAV_OK: return "ok";
+    case NAV_BACK: return "back";
+    case NAV_HOME: return "home";
+    default: return NULL;
+    }
+}
+
+// copies the field that starts at *p (up to a tab or the end of the line) and moves past it
+static bool field(const char **p, char *out, size_t n)
+{
+    const char *s = *p;
+    size_t len = strcspn(s, "\t\r\n");
+    if (out) {
+        size_t c = len < n - 1 ? len : n - 1;
+        // never cut a UTF-8 sequence in half: stop before the first byte left out
+        while (c < len && c > 0 && ((unsigned char)s[c] & 0xC0) == 0x80) c--;
+        memcpy(out, s, c);
+        out[c] = 0;
+    }
+    s += len;
+    bool more = *s == '\t';
+    if (more) s++;
+    *p = s;
+    return more;
+}
+
+bool store_parse_line(const char *line, store_item_t *it)
+{
+    memset(it, 0, sizeof(*it));
+    if (!line[0] || line[0] == '#' || line[0] == '\n' || line[0] == '\r') return false;
+    const char *p = line;
+    char size[12];
+    if (!field(&p, it->id, sizeof(it->id)) || !app_id_ok(it->id)) return false;
+    if (!field(&p, it->version, sizeof(it->version)) || !it->version[0]) return false;
+    if (!field(&p, size, sizeof(size))) return false;
+    char *end;
+    unsigned long v = strtoul(size, &end, 10);
+    if (end == size || *end || v == 0 || v > TPK_MAX_TOTAL) return false;
+    it->size = (uint32_t)v;
+    bool more = field(&p, it->name, sizeof(it->name));
+    if (!it->name[0]) return false;
+    if (more) more = field(&p, it->name_it, sizeof(it->name_it));
+    if (more) more = field(&p, it->desc, sizeof(it->desc));
+    if (more) field(&p, it->desc_it, sizeof(it->desc_it));
+    return true;
+}
+
+static bool read_all(const tpk_io_t *io, void *buf, int n)
+{
+    return io->read(io->ctx, buf, n) == n;
+}
+
+int tpk_unpack(const tpk_io_t *io)
+{
+    uint8_t hdr[4];
+    if (!read_all(io, hdr, 4) || memcmp(hdr, "TPK1", 4) != 0) return TPK_ERR_FORMAT;
+    uint32_t total = 0;
+    int files = 0;
+    for (;;) {
+        uint8_t len;
+        if (!read_all(io, &len, 1)) return TPK_ERR_FORMAT;
+        if (len == 0) break;
+        char name[64];
+        if (len >= sizeof(name) || !read_all(io, name, len)) return TPK_ERR_FORMAT;
+        name[len] = 0;
+        if (strlen(name) != len || !app_file_ok(name)) return TPK_ERR_NAME;
+        uint8_t sz[4];
+        if (!read_all(io, sz, 4)) return TPK_ERR_FORMAT;
+        uint32_t size = sz[0] | (sz[1] << 8) | (sz[2] << 16) | ((uint32_t)sz[3] << 24);
+        if (size > TPK_MAX_TOTAL || total + size > TPK_MAX_TOTAL) return TPK_ERR_SIZE;
+        total += size;
+        if (io->begin && !io->begin(io->ctx, name, size)) return TPK_ERR_WRITE;
+        uint8_t buf[256];
+        while (size) {
+            int n = size < sizeof(buf) ? (int)size : (int)sizeof(buf);
+            if (!read_all(io, buf, n)) { if (io->end) io->end(io->ctx); return TPK_ERR_FORMAT; }
+            if (io->data && !io->data(io->ctx, buf, n)) { if (io->end) io->end(io->ctx); return TPK_ERR_WRITE; }
+            size -= (uint32_t)n;
+        }
+        if (io->end && !io->end(io->ctx)) return TPK_ERR_WRITE;
+        files++;
+    }
+    return files;
+}

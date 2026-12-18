@@ -9,6 +9,7 @@
 #include "ota.h"
 #include "core.h"
 #include "i18n.h"
+#include "net.h"
 #include "settings.h"
 #include "ui.h"
 #include "wifi_mgr.h"
@@ -17,7 +18,6 @@
 #include <string.h>
 #include "esp_app_desc.h"
 #include "esp_app_format.h"
-#include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
@@ -82,45 +82,12 @@ static const esp_partition_t *os_target(void)
     return esp_partition_find_first(ESP_PARTITION_TYPE_APP, want, NULL);
 }
 
-/* ---------------- HTTP with redirects (GitHub -> objects.githubusercontent.com) ---------------- */
-
-static esp_http_client_handle_t http_new(const char *url, int buf)
-{
-    esp_http_client_config_t c = {
-        .url = url,
-        .crt_bundle_attach = esp_crt_bundle_attach,
-        .timeout_ms = 20000,
-        .buffer_size = buf,
-        .buffer_size_tx = 2048,   // GitHub redirect URLs are long
-        .keep_alive_enable = true,
-    };
-    return esp_http_client_init(&c);
-}
-
-// opens the request and follows redirects; returns the status code (-1 on network error)
-static int http_open(esp_http_client_handle_t h, int64_t *len)
-{
-    for (int hop = 0; hop < 6; hop++) {
-        if (esp_http_client_open(h, 0) != ESP_OK) return -1;
-        *len = esp_http_client_fetch_headers(h);
-        int st = esp_http_client_get_status_code(h);
-        if (st == 301 || st == 302 || st == 303 || st == 307 || st == 308) {
-            esp_http_client_flush_response(h, NULL);
-            esp_http_client_set_redirection(h);
-            esp_http_client_close(h);
-            continue;
-        }
-        return st;
-    }
-    return -1;
-}
-
 static bool fetch_latest(void)
 {
-    esp_http_client_handle_t h = http_new(URL_VERSION, 2048);
+    esp_http_client_handle_t h = net_http_new(URL_VERSION, 2048);
     if (!h) { fail(T(S_ERR_MEMORY)); return false; }
     int64_t len = 0;
-    int st = http_open(h, &len);
+    int st = net_http_open(h, &len);
     char body[256];
     int n = 0;
     if (st == 200) {
@@ -236,10 +203,10 @@ static void do_install(void)
     bool ok = false;
     for (int attempt = 1; attempt <= 3 && !ok; attempt++) {
         if (attempt > 1) { vTaskDelay(pdMS_TO_TICKS(2000)); state = OTA_DOWNLOADING; progress = 0; }
-        esp_http_client_handle_t h = http_new(URL_APP, 4096);
+        esp_http_client_handle_t h = net_http_new(URL_APP, 4096);
         if (!h) { fail(T(S_ERR_MEMORY)); break; }
         int64_t len = 0;
-        int st = http_open(h, &len);
+        int st = net_http_open(h, &len);
         if (st == 200) {
             ok = write_image(part, http_read, h, len > 0 ? (int)len : 0);
         } else {

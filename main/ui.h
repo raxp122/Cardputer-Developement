@@ -29,6 +29,7 @@ typedef struct screen {
     void (*key)(const key_ev_t *e);
     void (*tick)(void);                // every 100 ms while on top
     void (*draw)(void);
+    void (*frame)(uint32_t now_ms);    // every turn of the main loop (10 ms) while on top
 } screen_t;
 
 void ui_init(const screen_t *root);
@@ -41,6 +42,7 @@ void ui_dirty(void);                   // draw again at the next frame
 // main loop
 void ui_key(const key_ev_t *e);
 void ui_tick(void);
+void ui_frame(uint32_t now_ms);
 bool ui_needs_draw(void);
 void ui_draw(void);
 
