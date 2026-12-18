@@ -147,6 +147,69 @@ static void blit_a4(const uint8_t *a4, int w, int h, int x, int y, color_t c)
 
 void gfx_icon(const icon_t *ic, int x, int y, color_t c) { blit_a4(ic->a4, ic->w, ic->h, x, y, c); }
 
+void gfx_line(int x0, int y0, int x1, int y1, color_t c)
+{
+    int dx = x1 > x0 ? x1 - x0 : x0 - x1, sx = x0 < x1 ? 1 : -1;
+    int dy = y1 > y0 ? y0 - y1 : y1 - y0, sy = y0 < y1 ? 1 : -1;
+    int e = dx + dy;
+    for (int n = 0; n < 2000; n++) {
+        gfx_pixel(x0, y0, c, 255);
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * e;
+        if (e2 >= dy) { e += dy; x0 += sx; }
+        if (e2 <= dx) { e += dx; y0 += sy; }
+    }
+}
+
+// even-odd scanlines, 4 sub-rows per pixel row and exact coverage along x
+void gfx_poly(const float *xy, int n, color_t c)
+{
+    if (n < 3 || n > GFX_POLY_MAX) return;
+    float minx = xy[0], maxx = xy[0], miny = xy[1], maxy = xy[1];
+    for (int i = 1; i < n; i++) {
+        float x = xy[2 * i], y = xy[2 * i + 1];
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+    }
+    int x0 = minx < cx0 ? cx0 : (int)minx, x1 = maxx >= cx1 ? cx1 - 1 : (int)maxx;
+    int y0 = miny < cy0 ? cy0 : (int)miny, y1 = maxy >= cy1 ? cy1 - 1 : (int)maxy;
+    if (x0 > x1 || y0 > y1) return;
+    static float cov[SCR_W + 1];
+    for (int y = y0; y <= y1; y++) {
+        for (int x = x0; x <= x1 + 1; x++) cov[x] = 0;
+        for (int s = 0; s < 4; s++) {
+            float sy = y + (s + 0.5f) / 4;
+            float xs[GFX_POLY_MAX];
+            int k = 0;
+            for (int i = 0; i < n; i++) {
+                int j = (i + 1) % n;
+                float ax = xy[2 * i], ay = xy[2 * i + 1], bx = xy[2 * j], by = xy[2 * j + 1];
+                if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs[k++] = ax + (sy - ay) * (bx - ax) / (by - ay);
+            }
+            for (int i = 1; i < k; i++)
+                for (int m = i; m > 0 && xs[m] < xs[m - 1]; m--) { float t = xs[m]; xs[m] = xs[m - 1]; xs[m - 1] = t; }
+            for (int p = 0; p + 1 < k; p += 2) {
+                float xa = xs[p] < x0 ? x0 : xs[p], xb = xs[p + 1] > x1 + 1 ? x1 + 1 : xs[p + 1];
+                if (xb <= xa) continue;
+                int ia = (int)xa, ib = (int)xb;
+                if (ia == ib) {
+                    cov[ia] += (xb - xa) * 0.25f;
+                } else {
+                    cov[ia] += (ia + 1 - xa) * 0.25f;
+                    for (int x = ia + 1; x < ib; x++) cov[x] += 0.25f;
+                    cov[ib] += (xb - ib) * 0.25f;   // ib <= x1 + 1 <= SCR_W
+                }
+            }
+        }
+        for (int x = x0; x <= x1; x++) {
+            int a = (int)(cov[x] * 255 + 0.5f);
+            if (a > 0) gfx_pixel(x, y, c, a > 255 ? 255 : a);
+        }
+    }
+}
+
 static const glyph_t *glyph(const font_t *f, uint32_t cp)
 {
     if (cp == 0x2026) return NULL;   // "…" is drawn as three dots (not in Latin-1)

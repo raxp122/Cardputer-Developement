@@ -279,6 +279,37 @@ static void test_tpk(void)
     CHECK(unpack(nul, sizeof(nul) - 1, &m) == TPK_ERR_NAME);
 }
 
+static void test_json_bool(void)
+{
+    CHECK(json_get_bool("{\"wifi\": true}", "wifi", false));
+    CHECK(!json_get_bool("{\"wifi\":false}", "wifi", true));
+    CHECK(json_get_bool("{\"name\": \"x\"}", "wifi", true));
+    CHECK(!json_get_bool("{\"wifi\": \"yes\"}", "wifi", false));
+    CHECK(json_get_bool("{\n  \"wifi\" :\n true\n}", "wifi", false));
+    CHECK(!json_get_bool(NULL, "wifi", false));
+}
+
+static void test_names(void)
+{
+    CHECK(text_fold('A') == 'a' && text_fold('z') == 'z' && text_fold('1') == '1');
+    CHECK(text_fold(0xC9) == 'e' && text_fold(0xE0) == 'a' && text_fold(0xF9) == 'u');
+    CHECK(text_fold(0xD7) == 0xD7 && text_fold(0xF7) == 0xF7 && text_fold(0x20AC) == 0x20AC);
+    CHECK(name_cmp("abc", "ABC") == 0 && name_cmp("a", "b") < 0 && name_cmp("b", "a") > 0);
+    CHECK(name_cmp("Ab", "abc") < 0 && name_cmp("abc", "Ab") > 0);
+    CHECK(name_cmp("\xc3\x89tude", "etude") == 0);           // Étude
+    CHECK(name_cmp("\xc3\x88", "f") < 0);                     // È before f
+    CHECK(name_cmp("2048", "App") < 0 && name_cmp("Wi-Fi", "Snake") > 0);
+    CHECK(search_score("Snake", "") == 1 && search_score("Snake", "  ") == 1);
+    CHECK(search_score("Snake", "sn") == 3 && search_score("Snake", "SNAKE") == 3);
+    CHECK(search_score("Snake", "ake") == 1 && search_score("Snake", "x") == 0);
+    CHECK(search_score("Test tastiera", "tas") == 2);
+    CHECK(search_score("Test tastiera", "te") == 3);
+    CHECK(search_score("Porta Grove", " grove ") == 2);
+    CHECK(search_score("Wi-Fi", "fi") == 2 && search_score("Wi-Fi", "wi-f") == 3);
+    CHECK(search_score("Caff\xc3\xa8", "caffe") == 3);      // Caffè
+    CHECK(search_score("Info", "infos") == 0 && search_score("", "a") == 0);
+}
+
 int main(void)
 {
     test_matrix();
@@ -292,6 +323,8 @@ int main(void)
     test_key_names();
     test_store_line();
     test_tpk();
+    test_names();
+    test_json_bool();
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

@@ -20,6 +20,7 @@
 #include "lua.h"
 #include "lualib.h"
 #include <dirent.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -174,16 +175,46 @@ static int g_pixel(lua_State *l)
 
 static int g_line(lua_State *l)
 {
-    int x0 = arg_int(l, 1), y0 = arg_int(l, 2), x1 = arg_int(l, 3), y1 = arg_int(l, 4);
-    color_t c = arg_color(l, 5, C_TEXT);
-    int dx = abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-    int e = dx + dy;
-    for (int n = 0; n < 2000; n++) {
-        gfx_pixel(x0, OY + y0, c, 255);
-        if (x0 == x1 && y0 == y1) break;
-        int e2 = 2 * e;
-        if (e2 >= dy) { e += dy; x0 += sx; }
-        if (e2 <= dx) { e += dx; y0 += sy; }
+    gfx_line(arg_int(l, 1), OY + arg_int(l, 2), arg_int(l, 3), OY + arg_int(l, 4), arg_color(l, 5, C_TEXT));
+    return 0;
+}
+
+// the points of a table {x1, y1, x2, y2, ...} -> xy (app coordinates moved to the screen)
+static int arg_points(lua_State *l, int i, float *xy)
+{
+    luaL_checktype(l, i, LUA_TTABLE);
+    int n = (int)lua_rawlen(l, i);
+    if (n < 4 || n % 2 || n > 2 * GFX_POLY_MAX) luaL_argerror(l, i, "2 to 32 points: {x1, y1, x2, y2, ...}");
+    for (int k = 0; k < n; k++) {
+        lua_rawgeti(l, i, k + 1);
+        lua_Number v = luaL_checknumber(l, -1);
+        lua_pop(l, 1);
+        if (!(v > -1000)) v = -1000;    // also NaN
+        if (v > 1000) v = 1000;
+        xy[k] = (float)v + (k % 2 ? OY : 0);
+    }
+    return n / 2;
+}
+
+static int g_poly(lua_State *l)
+{
+    float xy[2 * GFX_POLY_MAX];
+    int n = arg_points(l, 1, xy);
+    gfx_poly(xy, n, arg_color(l, 2, C_TEXT));
+    return 0;
+}
+
+// gfx.polyline(points, color, closed)
+static int g_polyline(lua_State *l)
+{
+    float xy[2 * GFX_POLY_MAX];
+    int n = arg_points(l, 1, xy);
+    color_t c = arg_color(l, 2, C_TEXT);
+    int last = lua_toboolean(l, 3) ? n : n - 1;
+    for (int i = 0; i < last; i++) {
+        int j = (i + 1) % n;
+        gfx_line((int)lroundf(xy[2 * i]), (int)lroundf(xy[2 * i + 1]), (int)lroundf(xy[2 * j]),
+                 (int)lroundf(xy[2 * j + 1]), c);
     }
     return 0;
 }
@@ -230,7 +261,7 @@ static int g_box(lua_State *l)
 static const luaL_Reg GFX[] = {
     {"rgb", g_rgb}, {"mix", g_mix}, {"clear", g_clear}, {"rect", g_rect}, {"frame", g_frame},
     {"rrect", g_rrect}, {"rframe", g_rframe}, {"circle", g_circle}, {"pixel", g_pixel},
-    {"line", g_line}, {"text", g_text}, {"textw", g_textw}, {"fonth", g_fonth}, {"box", g_box},
+    {"line", g_line}, {"poly", g_poly}, {"polyline", g_polyline}, {"text", g_text}, {"textw", g_textw}, {"fonth", g_fonth}, {"box", g_box},
     {NULL, NULL},
 };
 
@@ -423,11 +454,17 @@ static int l_print(lua_State *l)
 
 /* ---------------- the state ---------------- */
 
+static bool wifi_paused;   // by this app: on again when it closes
+
 static void close_state(void)
 {
     if (L) lua_close(L);
     L = NULL;
     mem_used = 0;
+    if (wifi_paused) {
+        wifi_paused = false;
+        wifi_mgr_pause(false);
+    }
 }
 
 // the error on top of the stack -> err
@@ -479,6 +516,34 @@ static const char *reader(lua_State *l, void *ud, size_t *sz)
     return *sz ? r->buf : NULL;
 }
 
+// require(name): name.lua of the app folder, run once (the result is kept, as in standard Lua)
+static int l_require(lua_State *l)
+{
+    const char *name = luaL_checkstring(l, 1);
+    lua_getfield(l, LUA_REGISTRYINDEX, "tessera.loaded");
+    if (lua_getfield(l, -1, name) != LUA_TNIL) return 1;
+    lua_pop(l, 1);
+    char file[48], path[128];
+    if (strlen(name) > 36) luaL_argerror(l, 1, "name too long");
+    snprintf(file, sizeof(file), "%s.lua", name);
+    if (!app_file_ok(file)) luaL_argerror(l, 1, "letters, digits, _ - only");
+    app_path(path, sizeof(path), info.id, file);
+    reader_t r;
+    r.f = fopen(path, "rb");
+    if (!r.f) return luaL_error(l, "module '%s' not found (%s)", name, file);
+    char chunk[50];
+    snprintf(chunk, sizeof(chunk), "@%s", file);
+    int code = lua_load(l, reader, &r, chunk, "t");
+    fclose(r.f);
+    if (code != LUA_OK) return lua_error(l);
+    lua_pushstring(l, name);
+    lua_call(l, 1, 1);
+    if (lua_isnil(l, -1)) { lua_pop(l, 1); lua_pushboolean(l, 1); }
+    lua_pushvalue(l, -1);
+    lua_setfield(l, -3, name);   // the "tessera.loaded" table
+    return 1;
+}
+
 static void lib(const char *name, const luaL_Reg *fns)
 {
     lua_newtable(L);
@@ -520,6 +585,8 @@ static bool open_state(void)
     lua_pushnil(L); lua_setglobal(L, "dofile");
     lua_pushnil(L); lua_setglobal(L, "loadfile");
     lua_pushcfunction(L, l_print); lua_setglobal(L, "print");
+    lua_newtable(L); lua_setfield(L, LUA_REGISTRYINDEX, "tessera.loaded");
+    lua_pushcfunction(L, l_require); lua_setglobal(L, "require");
     // load() of text only: a broken binary chunk could crash the interpreter
     if (luaL_dostring(L, "local l = load\n"
                          "load = function(c, n, _, e) if e == nil then return l(c, n, 't') end "
@@ -557,6 +624,13 @@ void lapp_start(const char *id)
     snprintf(title, sizeof(title), "%s", info.name);
     period = 100;
     want_exit = awake = false;
+    // an app that does not ask for the Wi-Fi gets the RAM of its driver (tens of KB); not in the
+    // middle of an update
+    ota_state_t os = ota_state();
+    if (!info.wifi && os != OTA_CHECKING && os != OTA_DOWNLOADING && !wifi_mgr_paused()) {
+        wifi_mgr_pause(true);
+        wifi_paused = true;
+    }
     if (!open_state()) { snprintf(err, sizeof(err), "%s", T(S_LUA_NOMEM)); stop_with_error(); return; }
 
     char path[128];

@@ -33,9 +33,9 @@ typedef struct {
 
 extern const font_t font_s, font_m, font_b, font_l, font_xl;
 extern const icon_t icon_apps, icon_wifi, icon_update, icon_gear, icon_info, icon_keys, icon_folder,
-    icon_grove;
+    icon_grove, icon_search;
 extern const icon_t icon_apps_s, icon_wifi_s, icon_update_s, icon_gear_s, icon_info_s,
-    icon_keys_s, icon_folder_s, icon_grove_s, icon_store_s, icon_lock_xs;
+    icon_keys_s, icon_folder_s, icon_grove_s, icon_store_s, icon_search_s, icon_lock_xs;
 
 extern uint16_t *gfx_fb;
 
@@ -54,6 +54,10 @@ void gfx_circle(int cx, int cy, int r, color_t c);                   // filled
 void gfx_hline(int x, int y, int w, color_t c);
 void gfx_vline(int x, int y, int h, color_t c);
 void gfx_icon(const icon_t *ic, int x, int y, color_t c);
+// filled polygon with smooth edges; xy = x0, y0, x1, y1... (sub-pixel), at most GFX_POLY_MAX points
+#define GFX_POLY_MAX 32
+void gfx_poly(const float *xy, int n, color_t c);
+void gfx_line(int x0, int y0, int x1, int y1, color_t c);   // 1 px
 
 // text: y is the top of the line. Return the x after the text.
 int  gfx_text(const font_t *f, int x, int y, const char *s, color_t c);

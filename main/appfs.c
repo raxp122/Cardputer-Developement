@@ -43,6 +43,7 @@ bool app_info(const char *id, app_info_t *a)
     if (!(it && json_get_str(buf, "description_it", a->desc, sizeof(a->desc))))
         json_get_str(buf, "description", a->desc, sizeof(a->desc));
     json_get_str(buf, "version", a->version, sizeof(a->version));
+    a->wifi = json_get_bool(buf, "wifi", false);
     return true;
 }
 
@@ -115,8 +116,12 @@ static bool u_end(void *c)
     return ok;
 }
 
+static int generation;
+int app_generation(void) { return generation; }
+
 int app_install(const char *path, const char *id)
 {
+    generation++;
     if (!app_id_ok(id)) return TPK_ERR_NAME;
     unpack_t u = {.id = id};
     u.in = fopen(path, "rb");
@@ -146,6 +151,7 @@ int app_install(const char *path, const char *id)
 
 bool app_remove(const char *id)
 {
+    generation++;
     if (!app_id_ok(id)) return false;
     char dir[128], path[300];
     app_path(dir, sizeof(dir), id, NULL);

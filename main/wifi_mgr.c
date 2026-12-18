@@ -16,6 +16,7 @@
 #include "esp_timer.h"
 #include "esp_mac.h"
 #include "esp_log.h"
+#include "esp_system.h"
 
 static const char *TAG = "wifi";
 
@@ -32,6 +33,8 @@ static int ap_n;
 static SemaphoreHandle_t mtx;
 static esp_timer_handle_t reconnect_timer;
 static bool sntp_started;
+static bool paused;              // wifi_mgr_pause: driver unloaded while an app runs
+static bool driver_on;
 
 static bool want_sta(void) { return g_set.wifi_on && g_set.wifi_ssid[0]; }
 static void update_mode(void);
@@ -94,7 +97,7 @@ static void apply_sta_config(void)
 
 static void reconnect_cb(void *arg)
 {
-    if (!started || !want_sta() || state == WIFI_CONNECTED) return;
+    if (paused || !started || !want_sta() || state == WIFI_CONNECTED) return;
     if (conn_fail) { conn_fail = false; conn_try = 0; retry_ms = 1000; state = WIFI_CONNECTING; }
     if (scanning) { esp_timer_start_once(reconnect_timer, 1500 * 1000); return; }
     sta_connect();
@@ -105,10 +108,11 @@ static void on_event(void *arg, esp_event_base_t base, int32_t id, void *data)
     if (base == WIFI_EVENT) {
         switch (id) {
         case WIFI_EVENT_STA_START:
-            if (want_sta()) { state = WIFI_CONNECTING; sta_connect(); }
+            if (want_sta() && !paused) { state = WIFI_CONNECTING; sta_connect(); }
             break;
         case WIFI_EVENT_STA_DISCONNECTED: {
             wifi_event_sta_disconnected_t *d = data;
+            if (paused) { state = WIFI_OFF; attempt = self_disc = false; ip_str[0] = 0; break; }
             if (self_disc && d && d->reason == WIFI_REASON_ASSOC_LEAVE) { self_disc = false; break; }
             self_disc = false;
             attempt = false;
@@ -191,7 +195,7 @@ static void update_mode(void)
 
 static void update_mode_locked(void)
 {
-    bool need = g_set.wifi_on || scan_users > 0;
+    bool need = !paused && driver_on && (g_set.wifi_on || scan_users > 0);
     if (!need) {
         if (started) { esp_wifi_stop(); started = false; cur_mode = WIFI_MODE_NULL; }
         state = WIFI_OFF;
@@ -225,6 +229,7 @@ void wifi_mgr_init(void)
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
     esp_wifi_set_storage(WIFI_STORAGE_RAM);
+    driver_on = true;
     esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_event, NULL);
     esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, NULL);
     const esp_timer_create_args_t ta = {.callback = reconnect_cb, .name = "wifi_rc"};
@@ -232,6 +237,41 @@ void wifi_mgr_init(void)
     esp_netif_set_hostname(sta_netif, "tessera");
     update_mode();
 }
+
+void wifi_mgr_pause(bool pause)
+{
+    xSemaphoreTakeRecursive(mode_mtx, portMAX_DELAY);
+    if (pause != paused) {
+        paused = pause;
+        if (pause) {
+            // stop and unload the driver: its buffers and tasks go back to the heap
+            esp_timer_stop(reconnect_timer);
+            if (scanning) { esp_wifi_scan_stop(); scanning = false; }
+            if (started) { esp_wifi_stop(); started = false; }
+            cur_mode = WIFI_MODE_NULL;
+            if (driver_on && esp_wifi_deinit() == ESP_OK) driver_on = false;
+            state = WIFI_OFF;
+            attempt = false;
+            ip_str[0] = 0;
+            ESP_LOGI(TAG, "paused, free heap %u", (unsigned)esp_get_free_heap_size());
+        } else {
+            if (!driver_on) {
+                wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+                if (esp_wifi_init(&cfg) == ESP_OK) {
+                    esp_wifi_set_storage(WIFI_STORAGE_RAM);
+                    driver_on = true;
+                }
+            }
+            retry_ms = 1000;
+            conn_try = 0;
+            conn_fail = false;
+            update_mode_locked();   // back as it was: connects again if it was on
+        }
+    }
+    xSemaphoreGiveRecursive(mode_mtx);
+}
+
+bool wifi_mgr_paused(void) { return paused; }
 
 void wifi_mgr_apply(void)
 {

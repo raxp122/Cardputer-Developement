@@ -15,6 +15,7 @@ typedef struct {
     char name[32];       // in the language of the settings
     char desc[72];
     char version[16];
+    bool wifi;           // "wifi": true: the Wi-Fi stays on while it runs (otherwise paused)
 } app_info_t;
 
 // reads app.json of an installed app (the id as name when the file is missing). False if the
@@ -32,6 +33,8 @@ void app_path(char *out, size_t n, const char *id, const char *name);
 int  app_install(const char *path, const char *id);
 // removes the folder of an app with everything in it
 bool app_remove(const char *id);
+// grows at every install and removal: the launcher reads the apps again when it changes
+int  app_generation(void);
 
 // the catalogue as saved on the microSD (store.c downloads it): items read, -1 if missing
 #define STORE_FILE SD_DIR "/store.txt"
