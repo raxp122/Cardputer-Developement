@@ -108,3 +108,42 @@ uint32_t utf8_next(const char **s);
 void utf8_pop(char *s);
 // "1.2 MB", "640 KB", "12 B"
 void fmt_size(char *out, size_t n, uint64_t bytes);
+
+/* ---------------- apps on the microSD (ROADMAP.md, phase 2) ---------------- */
+// folder name of an app: 1-24 characters among a-z 0-9 _ -
+bool app_id_ok(const char *id);
+// a file an app may read and write inside its own folder: 1-40 characters among
+// A-Z a-z 0-9 . _ -, not starting with a dot (no paths, no hidden files)
+bool app_file_ok(const char *name);
+
+// name of a key for the apps: "a", "A", "?", "enter", "backspace", "delete", "tab", "esc",
+// "up", "down", "left", "right", "f1" .. "f12", "home"; "" for none. out: at least 10 bytes.
+void key_name(const key_ev_t *e, char *out);
+// "up", "down", "left", "right", "ok", "back", "home"; NULL for NAV_NONE
+const char *nav_name(nav_t n);
+
+// one line of the catalogue (apps.txt, written by tools/pack_apps.py), fields separated by tabs:
+//   id  version  size  name  name_it  description  description_it
+typedef struct {
+    char id[25];
+    char version[16];
+    uint32_t size;          // bytes of the package
+    char name[32], name_it[32];
+    char desc[72], desc_it[72];
+} store_item_t;
+// false for comments (#), empty lines and broken lines
+bool store_parse_line(const char *line, store_item_t *it);
+
+// app package (<id>.tpk): "TPK1", then for every file: name length (1 byte, 0 = end), name,
+// size (4 bytes, little endian), data. Flat: the names pass app_file_ok().
+#define TPK_MAX_TOTAL (512 * 1024)
+typedef struct {
+    int  (*read)(void *ctx, void *buf, int n);       // bytes read, < n only at the end
+    bool (*begin)(void *ctx, const char *name, uint32_t size);   // NULL: only check
+    bool (*data)(void *ctx, const void *buf, int n);
+    bool (*end)(void *ctx);
+    void *ctx;
+} tpk_io_t;
+enum { TPK_ERR_FORMAT = -1, TPK_ERR_NAME = -2, TPK_ERR_SIZE = -3, TPK_ERR_WRITE = -4 };
+// number of files, or a TPK_ERR_*
+int tpk_unpack(const tpk_io_t *io);

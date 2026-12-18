@@ -1,6 +1,7 @@
 // stubs.c - fake hardware for the simulator: board, keyboard, Wi-Fi, OTA, microSD, settings.
 // The scenes in sim_main.c set the fake state through `sim`.
 #include "sim.h"
+#include "appfs.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,7 +24,7 @@ void settings_apply_tz(void) { setenv("TZ", TZONES[g_set.tz].tz, 1); tzset(); }
 void board_backlight(int pct) { (void)pct; }
 int board_battery_mv(void) { return sim.bat_mv; }
 int board_battery_pct(void) { return sim.bat_mv ? battery_pct(sim.bat_mv) : -1; }
-uint32_t board_ms(void) { return 1000; }
+uint32_t board_ms(void) { return sim.now; }
 void board_sysinfo(sysinfo_t *si)
 {
     memset(si, 0, sizeof(*si));
@@ -105,4 +106,43 @@ bool grove_write_read(uint8_t a, const uint8_t *w, size_t wl, uint8_t *r, size_t
 {
     (void)a; (void)w; (void)wl; (void)r; (void)rl;
     return false;
+}
+
+// the catalogue comes from tools/sim/pkg (tools/pack_apps.py of the real apps/): the packages
+// go through the same app_install() as on the Cardputer
+static store_state_t st_state;
+static store_job_t st_job;
+static char st_err[80];
+store_state_t store_state(void) { return st_state; }
+store_job_t store_job(void) { return st_job; }
+int store_progress(void) { return 60; }
+const char *store_error(void) { return st_err; }
+void store_ack(void) { if (st_state != STORE_BUSY) st_state = STORE_IDLE; }
+
+static void st_fail(const char *m) { snprintf(st_err, sizeof(st_err), "%s", m); st_state = STORE_ERROR; }
+
+bool store_fetch(void)
+{
+    st_job = STORE_JOB_FETCH;
+    if (sim.wifi != WIFI_CONNECTED) { st_fail(T(S_ERR_NO_INTERNET)); return true; }
+    FILE *in = fopen("tools/sim/pkg/apps.txt", "rb"), *out = fopen(STORE_FILE, "wb");
+    char buf[512];
+    size_t n;
+    while (in && out && (n = fread(buf, 1, sizeof(buf), in)) > 0) fwrite(buf, 1, n, out);
+    if (in) fclose(in);
+    if (out) fclose(out);
+    if (!in || !out) st_fail(T(S_STORE_ERR_SD));
+    else st_state = STORE_DONE;
+    return true;
+}
+
+bool store_install(const char *id)
+{
+    st_job = STORE_JOB_INSTALL;
+    char path[128];
+    snprintf(path, sizeof(path), "tools/sim/pkg/%s.tpk", id);
+    int r = app_install(path, id);
+    if (r > 0) st_state = STORE_DONE;
+    else st_fail(T(S_STORE_ERR_PKG));
+    return true;
 }

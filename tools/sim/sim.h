@@ -5,6 +5,8 @@
 #include "grove.h"
 #include "i18n.h"
 #include "kbd.h"
+#include "lapp.h"
+#include "store.h"
 #include "ota.h"
 #include "sd.h"
 #include "settings.h"
@@ -23,5 +25,6 @@ typedef struct {
     bool sd;
     uint8_t grove[8];
     int n_grove;          // -1: bus stuck
+    uint32_t now;         // board_ms()
 } sim_state_t;
 extern sim_state_t sim;

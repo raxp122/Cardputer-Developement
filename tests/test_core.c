@@ -167,6 +167,118 @@ static void test_grove(void)
         if (grove_unit_name((uint8_t)a)) CHECK(a >= 0x08 && a <= 0x77 && grove_unit_chip((uint8_t)a));
 }
 
+static void test_app_names(void)
+{
+    CHECK(app_id_ok("snake") && app_id_ok("my-app_2") && app_id_ok("a"));
+    CHECK(!app_id_ok("") && !app_id_ok("Snake") && !app_id_ok("../x") && !app_id_ok("a b"));
+    CHECK(!app_id_ok("abcdefghijklmnopqrstuvwxy"));   // 25 characters
+    CHECK(app_file_ok("main.lua") && app_file_ok("best-score.txt") && app_file_ok("A_1"));
+    CHECK(!app_file_ok("") && !app_file_ok(".hidden") && !app_file_ok("..") && !app_file_ok("a/b"));
+    CHECK(!app_file_ok("../main.lua") && !app_file_ok("a\\b") && !app_file_ok("caffè.txt"));
+    CHECK(!app_file_ok("01234567890123456789012345678901234567890"));   // 41 characters
+}
+
+static void test_key_names(void)
+{
+    char n[10];
+    key_ev_t e = {.code = K_CHAR, .ch = 'a'};
+    key_name(&e, n); CHECK(strcmp(n, "a") == 0);
+    e.ch = '/'; key_name(&e, n); CHECK(strcmp(n, "/") == 0);
+    e = (key_ev_t){.code = K_ENTER}; key_name(&e, n); CHECK(strcmp(n, "enter") == 0);
+    e.code = K_BACKSPACE; key_name(&e, n); CHECK(strcmp(n, "backspace") == 0);
+    e.code = K_UP; key_name(&e, n); CHECK(strcmp(n, "up") == 0);
+    e.code = K_RIGHT; key_name(&e, n); CHECK(strcmp(n, "right") == 0);
+    e.code = K_F1; key_name(&e, n); CHECK(strcmp(n, "f1") == 0);
+    e.code = K_F12; key_name(&e, n); CHECK(strcmp(n, "f12") == 0);
+    e.code = K_HOME; key_name(&e, n); CHECK(strcmp(n, "home") == 0);
+    e.code = K_NONE; key_name(&e, n); CHECK(n[0] == 0);
+    CHECK(strcmp(nav_name(NAV_OK), "ok") == 0 && strcmp(nav_name(NAV_BACK), "back") == 0);
+    CHECK(nav_name(NAV_NONE) == NULL);
+}
+
+static void test_store_line(void)
+{
+    store_item_t it;
+    CHECK(store_parse_line("snake\t1.2\t3456\tSnake\tSerpente\tThe classic\tIl classico\n", &it));
+    CHECK(strcmp(it.id, "snake") == 0 && strcmp(it.version, "1.2") == 0 && it.size == 3456);
+    CHECK(strcmp(it.name, "Snake") == 0 && strcmp(it.name_it, "Serpente") == 0);
+    CHECK(strcmp(it.desc, "The classic") == 0 && strcmp(it.desc_it, "Il classico") == 0);
+    // the Italian fields can be missing
+    CHECK(store_parse_line("calc\t1\t10\tCalculator", &it) && !it.name_it[0] && !it.desc[0]);
+    CHECK(store_parse_line("calc\t1\t10\tCalculator\t\tDoes sums\r\n", &it) && strcmp(it.desc, "Does sums") == 0);
+    CHECK(!store_parse_line("# comment", &it));
+    CHECK(!store_parse_line("", &it));
+    CHECK(!store_parse_line("Bad Id\t1\t10\tX", &it));
+    CHECK(!store_parse_line("x\t1\tabc\tX", &it));
+    CHECK(!store_parse_line("x\t1\t0\tX", &it));
+    CHECK(!store_parse_line("x\t1\t999999999\tX", &it));
+    CHECK(!store_parse_line("x\t1\t10", &it));
+    CHECK(!store_parse_line("x\t\t10\tX", &it));
+    // long names are cut on a whole character
+    CHECK(store_parse_line("x\t1\t10\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaè", &it));
+    CHECK(strlen(it.name) == 30 && it.name[29] == 'a');
+}
+
+typedef struct { const uint8_t *p; int n, pos; char names[4][16]; int sizes[4]; int files; char last[64]; } mem_t;
+static int m_read(void *c, void *b, int n)
+{
+    mem_t *m = c;
+    int r = m->n - m->pos < n ? m->n - m->pos : n;
+    memcpy(b, m->p + m->pos, r);
+    m->pos += r;
+    return r;
+}
+static bool m_begin(void *c, const char *name, uint32_t size)
+{
+    mem_t *m = c;
+    if (m->files < 4) { snprintf(m->names[m->files], 16, "%s", name); m->sizes[m->files] = (int)size; }
+    m->last[0] = 0;
+    return true;
+}
+static bool m_data(void *c, const void *b, int n)
+{
+    mem_t *m = c;
+    strncat(m->last, b, (size_t)n);
+    return true;
+}
+static bool m_end(void *c) { ((mem_t *)c)->files++; return true; }
+
+static int unpack(const char *bytes, int n, mem_t *m)
+{
+    memset(m, 0, sizeof(*m));
+    m->p = (const uint8_t *)bytes;
+    m->n = n;
+    tpk_io_t io = {m_read, m_begin, m_data, m_end, m};
+    return tpk_unpack(&io);
+}
+
+static void test_tpk(void)
+{
+    mem_t m;
+    static const char ok[] = "TPK1\x08main.lua\x05\0\0\0hello\x08" "app.json\x02\0\0\0{}\0";
+    CHECK(unpack(ok, sizeof(ok) - 1, &m) == 2);
+    CHECK(m.files == 2 && strcmp(m.names[0], "main.lua") == 0 && m.sizes[0] == 5);
+    CHECK(strcmp(m.names[1], "app.json") == 0 && strcmp(m.last, "{}") == 0);
+    // only a check: no callbacks for the files
+    tpk_io_t io = {m_read, NULL, NULL, NULL, &m};
+    m.pos = 0;
+    CHECK(tpk_unpack(&io) == 2);
+    static const char empty[] = "TPK1\0";
+    CHECK(unpack(empty, sizeof(empty) - 1, &m) == 0);
+    static const char magic[] = "ZIP1\0";
+    CHECK(unpack(magic, sizeof(magic) - 1, &m) == TPK_ERR_FORMAT);
+    static const char path[] = "TPK1\x06../a.b\x01\0\0\0x\0";
+    CHECK(unpack(path, sizeof(path) - 1, &m) == TPK_ERR_NAME);
+    static const char trunc[] = "TPK1\x08main.lua\x05\0\0\0hel";
+    CHECK(unpack(trunc, sizeof(trunc) - 1, &m) == TPK_ERR_FORMAT);
+    static const char noend[] = "TPK1\x08main.lua\x01\0\0\0h";
+    CHECK(unpack(noend, sizeof(noend) - 1, &m) == TPK_ERR_FORMAT);
+    static const char big[] = "TPK1\x08main.lua\0\0\x10\0";
+    CHECK(unpack(big, sizeof(big) - 1, &m) == TPK_ERR_SIZE);
+    static const char nul[] = "TPK1\x03" "a\0b\x01\0\0\0x\0";
+    CHECK(unpack(nul, sizeof(nul) - 1, &m) == TPK_ERR_NAME);
+}
+
 int main(void)
 {
     test_matrix();
@@ -176,6 +288,10 @@ int main(void)
     test_versions();
     test_misc();
     test_grove();
+    test_app_names();
+    test_key_names();
+    test_store_line();
+    test_tpk();
     printf("%d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

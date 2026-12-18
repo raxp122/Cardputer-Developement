@@ -6,7 +6,8 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_FREERTOS_HZ=1000
-CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# the UI task also runs the Lua apps (parser and calls)
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=12288
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 # OTA: a new firmware that does not confirm itself goes back to the previous one at the next restart

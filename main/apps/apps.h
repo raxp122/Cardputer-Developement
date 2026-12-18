@@ -10,5 +10,6 @@ extern const screen_t settings_screen;
 extern const screen_t info_screen;
 extern const screen_t keys_screen;
 extern const screen_t grove_screen;     // Grove port A: I2C units
+extern const screen_t store_screen;     // the app catalogue (store_app.c)
 
 int sdapps_count(void);                 // folders in /sd/tessera/apps (-1: no microSD)

@@ -1,19 +1,27 @@
 #!/bin/sh
 # Simulator: builds the interface code for the PC with fake hardware and writes every scene
 # of sim_main.c as a PNG in tools/sim/out/ (plus contact.png with all of them). Needs Pillow.
+# The apps of apps/ are packed (tools/pack_apps.py), installed on a fake microSD (tools/sim/sd)
+# through the catalogue and run by the real Lua engine.
 set -e
 cd "$(dirname "$0")/../.."
 OUT=tools/sim/out
-SD=tools/sim/sd/tessera/apps
-mkdir -p "$OUT" "$SD/snake" "$SD/notes" "$SD/weather"
-# a few fake apps on the fake microSD
-echo '{"name": "Snake", "description": "Il classico serpente"}' > "$SD/snake/app.json"
-echo '{"name": "Note", "description": "Appunti veloci sulla microSD"}' > "$SD/notes/app.json"
-echo '{"name": "Meteo", "description": "Oggi e domani"}' > "$SD/weather/app.json"
+OBJ=tools/sim/build
+# a fresh fake microSD every time, so the scenes do not depend on the last run
+python3 -c 'import shutil; shutil.rmtree("tools/sim/sd", ignore_errors=True)'
+mkdir -p "$OUT" "$OBJ" tools/sim/sd/tessera/apps
+python3 tools/pack_apps.py apps tools/sim/pkg
+# Lua, once (third-party code: its warnings are not ours)
+if [ ! -f "$OBJ/liblua.a" ] || [ -n "$(find components/lua/src -newer "$OBJ/liblua.a" 2>/dev/null)" ]; then
+    for f in components/lua/src/*.c; do
+        ${CC:-cc} -std=gnu11 -O2 -w -DLUAI_MAXCCALLS=64 -c "$f" -o "$OBJ/$(basename "$f" .c).o"
+    done
+    ar rcs "$OBJ/liblua.a" "$OBJ"/l*.o
+fi
 ${CC:-cc} -std=gnu11 -Wall -Wextra -Wno-missing-field-initializers -Wno-format-truncation -O1 -g \
-    -DSD_ROOT='"tools/sim/sd"' -Imain -Imain/apps -Itools/sim \
+    -DSD_ROOT='"tools/sim/sd"' -DLUAI_MAXCCALLS=64 -Imain -Imain/apps -Itools/sim -Icomponents/lua/src \
     tools/sim/sim_main.c tools/sim/stubs.c main/core.c main/gfx.c main/ui.c main/i18n.c \
-    main/apps/*.c main/fonts/assets.c -lm -o tools/sim/sim
+    main/appfs.c main/lapp.c main/apps/*.c main/fonts/assets.c "$OBJ/liblua.a" -lm -o tools/sim/sim
 ./tools/sim/sim "$OUT"
 python3 - "$OUT" <<'PY'
 import glob, os, sys

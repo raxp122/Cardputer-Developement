@@ -1,7 +1,8 @@
 name: Build
 
 # Tests and builds TesseraOS on every push and pull request. A push to main also publishes:
-#   - a GitHub release (version.json + tessera-app.bin): the Cardputer updates itself from it (OTA)
+#   - a GitHub release (version.json + tessera-app.bin): the Cardputer updates itself from it (OTA);
+#     apps.txt + <id>.tpk: the app catalogue (the apps of apps/, tools/pack_apps.py)
 #   - the web installer on GitHub Pages (first flash over USB from the browser)
 on:
   push:
@@ -61,6 +62,8 @@ jobs:
           cp build/tessera.bin tessera-app.bin
           cp build/tessera.elf tessera.elf   # decodes crash addresses
           echo "{\"version\":\"${{ steps.ver.outputs.v }}\"}" > version.json
+          # the app catalogue: apps.txt + one package per app (the Cardputer downloads them)
+          python3 tools/pack_apps.py apps dist
 
       - uses: actions/upload-artifact@v4
         with:
@@ -70,6 +73,7 @@ jobs:
             tessera.bin
             tessera-app.bin
             version.json
+            dist/*
 
       - name: Publish the release (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -86,6 +90,7 @@ jobs:
             - **USB, first install:** the web installer (GitHub Pages of this repository), or `tessera.bin` at `0x0`.
             - **USB, app only:** `tessera-app.bin` at `0x20000`.
             - **Offline:** copy `tessera-app.bin` to the microSD as `/tessera/update.bin`, then Updates › Install update.bin.
+            - **Apps:** Apps › Get apps on the Cardputer downloads `apps.txt` and the `.tpk` packages of this release.
 
             Settings live at the end of the flash and everything else on the microSD: none of these files erase them.
           files: |
@@ -93,6 +98,8 @@ jobs:
             tessera-app.bin
             tessera.elf
             version.json
+            dist/apps.txt
+            dist/*.tpk
 
       - name: Web installer site
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

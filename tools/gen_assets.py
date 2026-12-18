@@ -204,6 +204,19 @@ def icon_grove(n):
     return finish(img, n)
 
 
+def icon_store(n):
+    """a bag with a plus: the app catalogue"""
+    img, d = canvas(n)
+    u = n * S
+    w = int(u * 0.09)
+    d.arc([u * 0.32, u * 0.08, u * 0.68, u * 0.50], 180, 360, fill=255, width=w)
+    d.rounded_rectangle([u * 0.14, u * 0.30, u * 0.86, u * 0.92], radius=u * 0.10, fill=255)
+    k = u * 0.07
+    d.rectangle([u / 2 - k, u * 0.44, u / 2 + k, u * 0.80], fill=0)
+    d.rectangle([u * 0.32, u * 0.62 - k, u * 0.68, u * 0.62 + k], fill=0)
+    return finish(img, n)
+
+
 ICONS = [
     # name, function, size
     ("icon_apps", icon_apps, 36),
@@ -222,6 +235,7 @@ ICONS = [
     ("icon_keys_s", icon_keys, 22),
     ("icon_folder_s", icon_folder, 22),
     ("icon_grove_s", icon_grove, 22),
+    ("icon_store_s", icon_store, 22),
     ("icon_lock_xs", icon_lock, 9),
 ]
 

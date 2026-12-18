@@ -35,7 +35,7 @@ extern const font_t font_s, font_m, font_b, font_l, font_xl;
 extern const icon_t icon_apps, icon_wifi, icon_update, icon_gear, icon_info, icon_keys, icon_folder,
     icon_grove;
 extern const icon_t icon_apps_s, icon_wifi_s, icon_update_s, icon_gear_s, icon_info_s,
-    icon_keys_s, icon_folder_s, icon_grove_s, icon_lock_xs;
+    icon_keys_s, icon_folder_s, icon_grove_s, icon_store_s, icon_lock_xs;
 
 extern uint16_t *gfx_fb;
 

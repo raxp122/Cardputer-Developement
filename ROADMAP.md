@@ -44,21 +44,27 @@ Apps are folders on the microSD (`/tessera/apps/<id>/`): `app.json` (name, versi
 description, permissions), the code, an icon and their files. The OS stays in flash; an app never
 needs a firmware update.
 
-- [ ] **Engine: Lua 5.4** inside the OS. Why: with no PSRAM there are ~150 KB of free RAM; Lua fits
-      (about 150 KB of flash, tens of KB of RAM per app), starts in milliseconds and needs no
+- [x] **Engine: Lua 5.4** inside the OS. Why: with no PSRAM there are ~150 KB of free RAM; Lua fits
+      (about 200 KB of flash, tens of KB of RAM per app), starts in milliseconds and needs no
       restart. MicroPython needs much more RAM; native code loaded from the card (ELF) needs
-      executable RAM that this chip barely has.
-- [ ] API for apps: screen (the same `gfx` of the OS: text, shapes, icons, images), keyboard
-      events, files (only inside the app folder), settings per app, time, Wi-Fi state, HTTP(S),
-      sound, LED. Documented with examples; the simulator runs Lua apps too.
-- [ ] Store: a catalogue (`index.json`) published by the CI of an apps repository; the Cardputer
-      lists it, downloads an app into its folder, updates it when the version grows, removes it.
+      executable RAM that this chip barely has. Memory ceiling per app, endless loops stopped,
+      errors shown with the line.
+- [x] API for apps ([docs/apps.md](docs/apps.md)): screen (the same `gfx` of the OS: text, shapes),
+      keyboard events, files (only inside the app folder), time, battery, Wi-Fi state, language.
+      The simulator runs the Lua apps too.
+- [ ] API, next: HTTP(S) (in a task, with a callback), sound (speaker), LED, I2C on the Grove
+      port, images (a small format packed by `tools/pack_apps.py`), settings per app
+- [x] Store: a catalogue (`apps.txt`) and one package per app (`<id>.tpk`) published by the CI with
+      every release; the Cardputer lists it, installs an app into its folder, updates it when the
+      version grows; `fn`+`del` removes it
+- [ ] Apps from other repositories in the catalogue (a list of sources)
 - [ ] App icons in the launcher next to the built-in apps
+- [x] First apps: Snake, 2048, Calculator, Stopwatch with a countdown timer
 
 ## Sensors on the Grove port (port A, I2C)
 
 Done: the **Grove port** app scans the bus and names the known units. Next, one app per sensor,
-written in C until the Lua engine exists (then as Lua apps with an I2C API):
+as Lua apps once the API has I2C (or in C where the timing needs it):
 
 - [ ] **Air in the room** with the CO2 unit (SCD40): CO2, temperature, humidity, a 24 h chart,
       a warning to open the window above 1000 ppm, log on the microSD
@@ -73,7 +79,7 @@ written in C until the Lua engine exists (then as Lua apps with an I2C API):
 
 Ideas, roughly in order of usefulness:
 
-- Notes / text editor on the microSD, calculator, clock with timers and alarms
+- Notes / text editor on the microSD, clock with alarms (the calculator and the timer exist)
 - Network tools (from the PiLauncher testers): Wi-Fi scanner with channels and signal, ping, DNS,
   HTTP/TLS check, scan of the own network
 - USB keyboard: the Cardputer as a USB HID device typing saved texts (like the Quick Keys of the
@@ -81,7 +87,7 @@ Ideas, roughly in order of usefulness:
 - Bluetooth keyboard / remote control (BLE HID)
 - Infrared remote for own devices (IR LED on G44)
 - Voice recorder (microphone) and WAV / MP3 player from the microSD
-- Small games (snake, 2048, maze)
+- Small games (more after Snake and 2048: maze, minesweeper, tetromino puzzle of our own)
 - Serial terminal on the Grove port (G1/G2) for other boards
 
 ## Phase 4 · External firmwares (guest slot)

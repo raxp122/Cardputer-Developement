@@ -1,0 +1,7 @@
+{
+  "name": "Stopwatch",
+  "name_it": "Cronometro",
+  "version": "1.0",
+  "description": "Stopwatch with laps and countdown timer",
+  "description_it": "Cronometro con giri e timer con conto alla rovescia"
+}
